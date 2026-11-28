@@ -148,6 +148,9 @@ export class CharacterModel {
     for (const l of this.lids) l.rotation.x = lid;
   }
 
+  /** Arm pose for holding a phone to the ear; chibi models override for their proportions. */
+  protected phoneArmPose(arm: THREE.Group) { arm.rotation.set(-2.5, 0, 0.55); }
+
   playInteract() { this.interactT = 0.5; }
   talk(seconds: number) { this.talkT = seconds; }
 
@@ -171,7 +174,7 @@ export class CharacterModel {
 
     this.legL.rotation.x = legL; this.legR.rotation.x = legR;
     this.armL.rotation.x = armL; this.armL.rotation.z = 0.08;
-    if (this.holdsPhone) this.armR.rotation.set(-2.5, 0, 0.55); // phone glued to ear, always
+    if (this.holdsPhone) this.phoneArmPose(this.armR); // phone glued to ear, always
     else { this.armR.rotation.x = armR; this.armR.rotation.z = -0.08; }
     this.body.position.y = bob;
     this.head.rotation.z = Math.sin(this.t * 1.3) * 0.03;

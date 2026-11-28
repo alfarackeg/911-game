@@ -4,6 +4,7 @@ import type { Look } from '../CharacterModel';
 import { DIABLO_SKIN, paintDiabloDynamic, paintDiabloStatic } from '../face/diabloFace';
 import { rng } from '../face/FaceCanvas';
 import { tmesh } from '../toon';
+import { buildGlasses } from './glasses';
 import { ChibiModel, curls, type ChibiSpec } from './ChibiModel';
 
 // Diablo, chibi style, from his photos: big loose black curls falling on his
@@ -18,26 +19,6 @@ const C = {
   tee: 0xf4f3ef, pants: 0x141417, boot: 0x1b1b1d, sole: 0x2c2c2e, frame: 0xbdb6a6, paper: 0xf2efe6,
 };
 const HEAD_SCALE = new THREE.Vector3(0.98, 1.05, 0.96);
-
-/** A thin bar between two points (glasses temples, bridge). */
-function bar(a: THREE.Vector3, b: THREE.Vector3, r: number, color: number) {
-  const len = a.distanceTo(b);
-  const m = tmesh(new THREE.CylinderGeometry(r, r, len, 6), color);
-  m.position.copy(a).add(b).multiplyScalar(0.5);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-  return m;
-}
-
-/** Aviator-ish lens outline: flat-ish top, rounder bottom. */
-function lensShape(w: number, h: number, inset = 0) {
-  const s = new THREE.Shape(), x = w / 2 - inset, y = h / 2 - inset, rt = 0.025, rb = 0.05;
-  s.moveTo(-x + rt, y);
-  s.lineTo(x - rt, y); s.quadraticCurveTo(x, y, x, y - rt);
-  s.lineTo(x, -y + rb); s.quadraticCurveTo(x, -y, x - rb, -y);
-  s.lineTo(-x + rb, -y); s.quadraticCurveTo(-x, -y, -x, -y + rb);
-  s.lineTo(-x, y - rt); s.quadraticCurveTo(-x, y, -x + rt, y);
-  return s;
-}
 
 export class DiabloModel extends ChibiModel {
   protected spec(): ChibiSpec {
@@ -123,25 +104,11 @@ export class DiabloModel extends ChibiModel {
   }
 
   protected override addProp(_def: Look) {
-    // Thin metal aviator glasses with tinted lenses
-    const glasses = new THREE.Group(); glasses.name = 'glasses';
-    const frameGeo = new THREE.ExtrudeGeometry((() => { const s = lensShape(0.2, 0.13); s.holes.push(lensShape(0.2, 0.13, 0.012)); return s; })(), { depth: 0.008, bevelEnabled: false });
-    const lensMat = new THREE.MeshBasicMaterial({ color: 0xcfc4cc, transparent: true, opacity: 0.32, depthWrite: false });
-    for (const s of [1, -1]) {
-      const side = new THREE.Group();
-      side.position.set(s * 0.165, -0.02, 0.528); side.rotation.y = s * 0.2;
-      side.add(tmesh(frameGeo, C.frame));
-      const lens = new THREE.Mesh(new THREE.ShapeGeometry(lensShape(0.2, 0.13, 0.006)), lensMat); lens.position.z = 0.004; side.add(lens);
-      const glint = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
-      glint.position.set(s * 0.04, 0.01, 0.006); glint.rotation.z = 0.5; side.add(glint);
-      glasses.add(side);
-      glasses.add(bar(new THREE.Vector3(s * 0.26, 0.03, 0.5), new THREE.Vector3(s * 0.49, 0.03, 0.02), 0.007, C.frame));
-    }
-    // double bridge
-    glasses.add(bar(new THREE.Vector3(-0.07, 0.04, 0.545), new THREE.Vector3(0.07, 0.04, 0.545), 0.006, C.frame));
-    glasses.add(bar(new THREE.Vector3(-0.065, 0.0, 0.54), new THREE.Vector3(0, 0.012, 0.548), 0.006, C.frame));
-    glasses.add(bar(new THREE.Vector3(0, 0.012, 0.548), new THREE.Vector3(0.065, 0.0, 0.54), 0.006, C.frame));
-    this.head.add(glasses);
+    // Thin metal aviator glasses with tinted lenses and a double bridge
+    this.head.add(buildGlasses({
+      shape: 'aviator', w: 0.2, h: 0.13, frame: C.frame, tint: 0xcfc4cc, opacity: 0.32,
+      spread: 0.165, y: -0.02, z: 0.528, wrap: 0.2, templeTo: new THREE.Vector3(0.49, 0.03, 0.02), doubleBridge: true,
+    }));
 
     // Lecture notes in hand (unread, obviously)
     const notes = new THREE.Group();

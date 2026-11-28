@@ -7,6 +7,7 @@ import { NasrModel } from './characters/models/NasrModel';
 import { FerasModel } from './characters/models/FerasModel';
 import { DiabloModel } from './characters/models/DiabloModel';
 import { AblenkenoModel } from './characters/models/AblenkenoModel';
+import { Model7at7ot } from './characters/models/7at7otModel';
 
 // Dev-only turnaround sheet for reviewing a character design. Not part of the game build.
 const W = 1200, H = 900, CELL = 300;
@@ -19,7 +20,7 @@ renderer.shadowMap.enabled = true;
 
 // ?char=Feras etc. picks whose sheet to show
 const id = (new URLSearchParams(location.search).get('char') ?? 'Nasr') as CharacterId;
-const MODELS: Partial<Record<CharacterId, new (d: typeof CHARACTERS.Nasr) => CharacterModel>> = { Nasr: NasrModel, Feras: FerasModel, Diablo: DiabloModel, Ablenkeno: AblenkenoModel };
+const MODELS: Partial<Record<CharacterId, new (d: typeof CHARACTERS.Nasr) => CharacterModel>> = { Nasr: NasrModel, Feras: FerasModel, Diablo: DiabloModel, Ablenkeno: AblenkenoModel, '7at7ot': Model7at7ot };
 const Model = MODELS[id] ?? CharacterModel;
 const def = { ...CHARACTERS[id], width: 1, height: 1 };
 document.querySelector('h1')!.firstChild!.textContent = id + ' ';
