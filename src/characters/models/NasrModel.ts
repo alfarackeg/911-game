@@ -5,7 +5,7 @@ import { FaceTexture, rng } from '../face/FaceCanvas';
 import { NASR_SKIN, paintNasrDynamic, paintNasrStatic } from '../face/nasrFace';
 import { tmesh, toonMap } from '../toon';
 
-// Nasr, chibi style: big round head with a hand-painted face (from his photo),
+// Nasr, chibi style: big head with a sharp jaw and a hand-painted face (from his photo),
 // tall pile of tight 3D curls, small rounded body in a white tee + work gear.
 
 const C = {
@@ -17,6 +17,20 @@ const C = {
 
 const HEAD_R = 0.5;
 const HEAD_SCALE = new THREE.Vector3(0.97, 1.07, 0.95);
+/** Narrow the lower half of the head into a defined jaw and a slightly longer chin. */
+function sharpJaw(g: THREE.SphereGeometry) {
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), t = Math.max(0, -y / HEAD_R);
+    if (!t) continue;
+    p.setX(i, p.getX(i) * (1 - 0.34 * Math.pow(t, 1.5)));
+    p.setZ(i, p.getZ(i) * (1 - 0.14 * t * t));
+    p.setY(i, y * (1 + 0.12 * t));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 const capsule = (r: number, len: number, color: number) => tmesh(new THREE.CapsuleGeometry(r, len, 6, 14), color);
 
 export class NasrModel extends CharacterModel {
@@ -60,7 +74,7 @@ export class NasrModel extends CharacterModel {
     // Painted face on a smooth sphere
     const face = new FaceTexture(paintNasrStatic, paintNasrDynamic);
     h.userData.face = face;
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(HEAD_R, 48, 32), toonMap(face.texture));
+    const skull = new THREE.Mesh(sharpJaw(new THREE.SphereGeometry(HEAD_R, 48, 32)), toonMap(face.texture));
     skull.scale.copy(HEAD_SCALE); skull.castShadow = true; h.add(skull);
 
     // Nose: small rounded bump
