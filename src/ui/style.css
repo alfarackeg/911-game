@@ -110,3 +110,7 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 .dance .lane { position: relative; height: 70px; background: #1d1b2f; border-radius: 12px; overflow: hidden; margin: 10px 0; }
 .dance .hitline { position: absolute; left: 8%; top: 0; bottom: 0; width: 4px; background: #fbc531; }
 .dance .note { position: absolute; top: 12px; font-size: 38px; transform: translateX(-50%); }
+.console .pbar { position: relative; height: 34px; background: #2d3436; border: 3px solid var(--ink); border-radius: 10px; margin: 12px 0; overflow: hidden; }
+.console .zone { position: absolute; top: 0; bottom: 0; background: #2ecc71; }
+.console .mark { position: absolute; top: -2px; bottom: -2px; width: 6px; margin-left: -3px; background: #fbc531; box-shadow: 0 0 0 2px #1d1b2f; }
+.console .dream { background: linear-gradient(90deg, #fd79a8, #a29bfe); color: #fff; font-size: 24px; font-weight: 900; border-radius: 12px; padding: 12px; text-align: center; }

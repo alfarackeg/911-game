@@ -23,6 +23,8 @@ export class NPC {
   private routeIndex = 0;
   private pause = 0;
   barkCooldown = 0;
+  /** When set, the mission is moving this NPC itself (walk animation speed). */
+  manualSpeed: number | null = null;
 
   constructor(readonly def: NPCDef, scene: THREE.Scene) {
     this.model = new GenericChibi(def.look);
@@ -33,6 +35,12 @@ export class NPC {
   update(dt: number, world: World, player: THREE.Vector3, frozen: boolean) {
     this.barkCooldown -= dt;
     let speed = 0;
+    if (this.manualSpeed !== null) {
+      world.resolve(this.position, 0.4);
+      this.model.group.position.copy(this.position); this.model.group.rotation.y = this.heading;
+      this.model.update(dt, this.manualSpeed, true, 0);
+      return;
+    }
     const near = this.position.distanceTo(player) < 3.5;
     if (near) this.turnTo(player, dt);
     else if (this.def.route && !frozen) {
