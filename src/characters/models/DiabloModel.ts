@@ -44,7 +44,7 @@ export class DiabloModel extends ChibiModel {
     return {
       paintStatic: paintDiabloStatic, paintDynamic: paintDiabloDynamic,
       skin: C.skin, skinShade: C.skinShade, ear: C.ear,
-      headY: 1.6, headScale: HEAD_SCALE,
+      headY: 1.68, headScale: HEAD_SCALE,
       jaw: { taper: 0.2, chin: 0.07, flat: 0.12 },
       nose: { r: 0.064, scale: [0.95, 1.25, 0.9], y: -0.08, z: 0.46 },
       ears: { r: 0.11, spread: 0.48, angle: 0.3, y: -0.03 },
@@ -61,26 +61,40 @@ export class DiabloModel extends ChibiModel {
 
   protected override buildBody(_def: Look) {
     // Legs: wide black trousers over chunky black boots
-    for (const [leg, x] of [[this.legL, 0.15], [this.legR, -0.15]] as const) {
+    for (const [leg, x] of [[this.legL, 0.17], [this.legR, -0.17]] as const) {
       leg.position.set(x, 0.48, 0);
-      const pant = tmesh(new THREE.CylinderGeometry(0.135, 0.16, 0.38, 16), C.pants); pant.position.y = -0.19; leg.add(pant);
+      const pant = tmesh(new THREE.CylinderGeometry(0.155, 0.17, 0.38, 16), C.pants); pant.position.y = -0.19; leg.add(pant);
       const boot = tmesh(new THREE.CapsuleGeometry(0.105, 0.15, 6, 12), C.boot); boot.rotation.x = Math.PI / 2; boot.scale.set(1.1, 1, 0.85); boot.position.set(0, -0.41, 0.06); leg.add(boot);
       const sole = tmesh(new THREE.BoxGeometry(0.24, 0.07, 0.38), C.sole); sole.position.set(0, -0.48, 0.06); leg.add(sole);
       this.body.add(leg);
     }
-    const hips = tmesh(new THREE.CylinderGeometry(0.33, 0.32, 0.16, 20), C.pants); hips.scale.z = 0.78; hips.position.y = 0.52; this.body.add(hips);
+    const hips = tmesh(new THREE.CylinderGeometry(0.35, 0.34, 0.16, 20), C.pants); hips.scale.z = 0.78; hips.position.y = 0.52; this.body.add(hips);
 
     // Torso: white tee under a shiny black leather jacket, zipped open
-    const tee = tmesh(new THREE.CapsuleGeometry(0.27, 0.22, 6, 14), C.tee); tee.scale.set(1.3, 1, 0.88); tee.position.y = 0.85; this.body.add(tee);
-    const jacket = tmesh(new THREE.CapsuleGeometry(0.295, 0.22, 6, 16), C.leather); jacket.scale.set(1.38, 1, 0.96); jacket.position.y = 0.86; this.body.add(jacket);
-    const open = tmesh(new THREE.CapsuleGeometry(0.05, 0.3, 4, 10), C.tee); open.scale.z = 0.5; open.position.set(0, 0.9, 0.245); this.body.add(open);
-    for (const s of [1, -1]) {
-      const zip = tmesh(new THREE.BoxGeometry(0.012, 0.44, 0.02), C.zip); zip.position.set(s * 0.058, 0.88, 0.272); this.body.add(zip);
-      // leather shine streaks
-      const shine = tmesh(new THREE.CapsuleGeometry(0.025, 0.2, 4, 8), C.shine); shine.position.set(s * 0.25, 0.9, 0.2); shine.rotation.set(0, s * 0.8, s * 0.25); shine.scale.z = 0.3; this.body.add(shine);
-      const pocket = tmesh(new THREE.BoxGeometry(0.17, 0.05, 0.035), 0x222226); pocket.position.set(s * 0.22, 0.72, 0.24); pocket.rotation.y = s * 0.55; this.body.add(pocket);
+    // Buff V-taper: big chest and shoulders narrowing to the waist
+    const torsoGeo = new THREE.CapsuleGeometry(0.32, 0.28, 8, 20);
+    const tp = torsoGeo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < tp.count; i++) {
+      const k = THREE.MathUtils.clamp((tp.getY(i) + 0.3) / 0.6, 0, 1); // 0 waist .. 1 chest
+      tp.setX(i, tp.getX(i) * (0.82 + 0.38 * k)); tp.setZ(i, tp.getZ(i) * (0.9 + 0.18 * k));
     }
-    const hem = tmesh(new THREE.CylinderGeometry(0.39, 0.385, 0.08, 22), 0x101012); hem.scale.z = 0.73; hem.position.y = 0.62; this.body.add(hem);
+    torsoGeo.computeVertexNormals();
+    const tee = tmesh(torsoGeo.clone().scale(0.96, 0.98, 0.96), C.tee); tee.scale.set(1.3, 1, 0.92); tee.position.y = 0.9; this.body.add(tee);
+    const jacket = tmesh(torsoGeo, C.leather); jacket.scale.set(1.32, 1, 0.95); jacket.position.y = 0.9; this.body.add(jacket);
+    const open = tmesh(new THREE.CylinderGeometry(0.085, 0.05, 0.44, 14), C.tee); open.scale.z = 0.3; open.position.set(0, 0.93, 0.322); this.body.add(open);
+    // traps + shoulder caps
+    for (const s of [1, -1]) {
+      const shoulder = tmesh(new THREE.SphereGeometry(0.17, 16, 12), C.leather); shoulder.scale.set(1.1, 0.85, 1); shoulder.position.set(s * 0.43, 1.1, 0); this.body.add(shoulder);
+      const trap = tmesh(new THREE.SphereGeometry(0.15, 14, 10), C.leather); trap.scale.set(1.3, 0.6, 0.9); trap.position.set(s * 0.2, 1.2, -0.04); this.body.add(trap);
+    }
+    const neck = tmesh(new THREE.CylinderGeometry(0.16, 0.19, 0.2, 14), C.skin); neck.position.y = 1.24; this.body.add(neck);
+    for (const s of [1, -1]) {
+      const zip = tmesh(new THREE.BoxGeometry(0.012, 0.44, 0.02), C.zip); zip.position.set(s * 0.075, 0.94, 0.34); this.body.add(zip);
+      // leather shine streaks
+      const shine = tmesh(new THREE.CapsuleGeometry(0.025, 0.2, 4, 8), C.shine); shine.position.set(s * 0.3, 0.98, 0.25); shine.rotation.set(0, s * 0.8, s * 0.25); shine.scale.z = 0.3; this.body.add(shine);
+      const pocket = tmesh(new THREE.BoxGeometry(0.17, 0.05, 0.035), 0x222226); pocket.position.set(s * 0.24, 0.74, 0.27); pocket.rotation.y = s * 0.55; this.body.add(pocket);
+    }
+    const hem = tmesh(new THREE.CylinderGeometry(0.37, 0.365, 0.08, 22), 0x101012); hem.scale.z = 0.78; hem.position.y = 0.6; this.body.add(hem);
 
     // Fuzzy black fur collar
     const rand = rng(77);
@@ -91,18 +105,19 @@ export class DiabloModel extends ChibiModel {
       if (Math.sin(a) > 0.86) continue; // leave the front open
       const g = blob.clone(); const sz = 0.06 + rand() * 0.03;
       g.scale(sz, sz, sz);
-      g.translate(Math.cos(a) * 0.3, 1.1 + rand() * 0.05 + (Math.sin(a) < 0 ? 0.04 : 0), Math.sin(a) * 0.23);
+      g.translate(Math.cos(a) * 0.36, 1.2 + rand() * 0.05 + (Math.sin(a) < 0 ? 0.04 : 0), Math.sin(a) * 0.27);
       furBuckets[Math.floor(rand() * 3)].push(g);
     }
     furBuckets.forEach((list, i) => this.body.add(tmesh(mergeGeometries(list), C.fur[i])));
 
     // Arms: long leather sleeves with ribbed cuffs
-    for (const [arm, x] of [[this.armL, 0.4], [this.armR, -0.4]] as const) {
-      arm.position.set(x, 1.02, 0);
-      const sleeve = tmesh(new THREE.CapsuleGeometry(0.11, 0.24, 6, 12), C.leather); sleeve.position.y = -0.18; arm.add(sleeve);
-      const shine = tmesh(new THREE.CapsuleGeometry(0.018, 0.14, 4, 6), C.shine); shine.position.set(0, -0.15, 0.1); arm.add(shine);
-      const cuff = tmesh(new THREE.CylinderGeometry(0.085, 0.09, 0.06, 12), 0x101012); cuff.position.y = -0.34; arm.add(cuff);
-      const hand = tmesh(new THREE.SphereGeometry(0.095, 14, 10), C.skin); hand.position.y = -0.42; arm.add(hand);
+    for (const [arm, x] of [[this.armL, 0.52], [this.armR, -0.52]] as const) {
+      arm.position.set(x, 1.06, 0);
+      const bicep = tmesh(new THREE.CapsuleGeometry(0.155, 0.1, 6, 14), C.leather); bicep.position.y = -0.12; arm.add(bicep);
+      const fore = tmesh(new THREE.CapsuleGeometry(0.13, 0.1, 6, 14), C.leather); fore.position.y = -0.3; arm.add(fore);
+      const shine = tmesh(new THREE.CapsuleGeometry(0.02, 0.14, 4, 6), C.shine); shine.position.set(0, -0.15, 0.145); arm.add(shine);
+      const cuff = tmesh(new THREE.CylinderGeometry(0.1, 0.105, 0.07, 12), 0x101012); cuff.position.y = -0.42; arm.add(cuff);
+      const hand = tmesh(new THREE.SphereGeometry(0.118, 14, 10), C.skin); hand.position.y = -0.51; arm.add(hand);
       this.body.add(arm);
     }
   }
@@ -135,7 +150,7 @@ export class DiabloModel extends ChibiModel {
       const line = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.006), new THREE.MeshBasicMaterial({ color: 0x7a8aa0 }));
       line.position.set(0, 0.09 - i * 0.035, 0.016); notes.add(line);
     }
-    notes.position.set(0.03, -0.44, 0.1); notes.rotation.set(-0.2, 0, 0.15);
+    notes.position.set(0.03, -0.54, 0.12); notes.rotation.set(-0.2, 0, 0.15);
     this.armL.add(notes);
   }
 }
