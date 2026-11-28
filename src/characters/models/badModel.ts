@@ -27,6 +27,7 @@ export class BadModel extends ChibiModel {
       jaw: { taper: 0.22, chin: 0.08, flat: 0.12 },
       nose: { r: 0.07, scale: [1.12, 1.0, 0.82], y: -0.09, z: 0.465 },
       ears: { r: 0.115, spread: 0.48, angle: 0.42, y: -0.02 },
+      lift: -0.08, // the shortest of the six
     };
   }
 

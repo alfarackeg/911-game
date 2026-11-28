@@ -66,6 +66,7 @@ export class Model7at7ot extends ChibiModel {
       jaw: { taper: 0.12, chin: 0.03, flat: 0.1 },
       nose: { r: 0.068, scale: [1.05, 1.05, 0.8], y: -0.09, z: 0.47 },
       ears: { r: 0.115, spread: 0.5, angle: 0.4, y: -0.02 },
+      lift: 0.12, // a little taller
     };
   }
 
@@ -134,7 +135,7 @@ export class Model7at7ot extends ChibiModel {
 
     // place it in the raised hand, but orient it in body space: screen faces forward and out
     const armQ = new THREE.Quaternion().setFromEuler(PHONE_POSE);
-    const pivot = new THREE.Vector3(-0.38, 1.02, 0);
+    const pivot = this.armR.position.clone();
     const hand = new THREE.Vector3(0, -0.41, 0).applyQuaternion(armQ).add(pivot);
     const centre = hand.add(new THREE.Vector3(-0.02, 0.15, 0.05));
     phone.position.copy(centre.sub(pivot).applyQuaternion(armQ.clone().invert()));

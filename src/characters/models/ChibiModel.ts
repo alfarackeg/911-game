@@ -21,6 +21,8 @@ export interface ChibiSpec {
   jaw: { taper: number; chin: number; flat: number };
   nose: { r: number; scale: [number, number, number]; y: number; z: number };
   ears: { r: number; spread: number; angle: number; y: number };
+  /** Make the character taller (+) or shorter (-) by this much, via longer/shorter legs. */
+  lift?: number;
 }
 
 export interface CurlOptions {
@@ -70,8 +72,9 @@ export abstract class ChibiModel extends CharacterModel {
 
   protected override buildHead(_def: Look) {
     const sp = this.spec();
+    if (sp.lift) this.applyLift(sp.lift);
     const h = this.head;
-    h.position.y = sp.headY;
+    h.position.y = sp.headY + (sp.lift ?? 0);
     this.body.add(h);
 
     const face = new FaceTexture(sp.paintStatic, sp.paintDynamic);
@@ -106,6 +109,31 @@ export abstract class ChibiModel extends CharacterModel {
     this.mouth = new THREE.Object3D(); this.browL = new THREE.Object3D(); this.browR = new THREE.Object3D();
     h.userData.expr = 'neutral';
     h.userData.blinkIn = 2 + Math.random() * 3;
+  }
+
+  /**
+   * Change height by `lift` metres: everything above the legs moves up/down, the
+   * upper-leg garment stretches, and the feet stay on the ground. Runs after
+   * buildBody and before the head/props are attached.
+   */
+  private applyLift(lift: number) {
+    for (const c of this.body.children) {
+      if (c === this.legL || c === this.legR) continue;
+      c.position.y += lift;
+    }
+    for (const leg of [this.legL, this.legR]) {
+      leg.position.y += lift;
+      for (const c of leg.children) {
+        if (c.position.y < -0.3) { c.position.y -= lift; continue; } // shoes, soles, socks
+        const m = c as THREE.Mesh;
+        if (!m.geometry) continue;
+        m.geometry.computeBoundingBox();
+        const hgt = m.geometry.boundingBox!.max.y - m.geometry.boundingBox!.min.y;
+        if (hgt < 0.2) continue;                                       // small details: just keep
+        const k = (hgt + lift) / hgt;
+        m.scale.y *= k; m.position.y *= k;
+      }
+    }
   }
 
   override setExpression(e: Expression) { this.head.userData.expr = e; }

@@ -1,7 +1,8 @@
 import { TEX_H, TEX_W, ellipse, fx, poly, rng, smooth, strokes, type Ctx, type FaceState } from './FaceCanvas';
 
 // Nasr's face, painted from his reference photo:
-// heavy-lidded relaxed eyes, thick straight brows, boxed beard with a clean
+// heavy-lidded relaxed eyes, thick straight brows, groomed Italian-style beard
+// (short, densest at mustache + chin, thinning toward the ears) with a clean
 // cheek line, full mustache joined at the corners, full lips, lined-up hairline,
 // low fade + sideburns. Face-degree coordinates: see FaceCanvas.
 
@@ -49,10 +50,13 @@ export function paintNasrStatic(g: Ctx) {
   poly(g, [[-52, -45], [52, -45], [52, -24], [47, -24], [44, -30.5], [20, -31.5], [0, -32], [-20, -31.5], [-44, -30.5], [-47, -24], [-52, -24]]);
   g.fill();
 
-  // sideburns down to the beard
+  // sideburns: short and faded, thinning down into the beard (groomed, Italian style)
   for (const s of [1, -1]) {
-    g.fillStyle = HAIR;
-    poly(g, [[s * 47, -25], [s * 55, -25], [s * 62, 4], [s * 54, 6]]);
+    const t = fx(s * 50, -25), b = fx(s * 58, 6);
+    const grad = g.createLinearGradient(0, t.y, 0, b.y);
+    grad.addColorStop(0, 'rgba(34,24,17,0.9)'); grad.addColorStop(1, 'rgba(34,24,17,0.35)');
+    g.fillStyle = grad;
+    poly(g, [[s * 47, -25], [s * 54, -25], [s * 60, 6], [s * 54, 7]]);
     g.fill();
   }
 
@@ -64,22 +68,28 @@ export function paintNasrStatic(g: Ctx) {
     g.fillStyle = b; g.fillRect(c.x - 200, c.y - 200, 400, 400);
   }
 
-  // ---- beard: one shape = jaw + chin + cheek line + mustache
-  const right: [number, number][] = [[53, 6], [60, 8], [60, 24], [54, 36], [42, 45], [24, 51], [0, 53]];
-  const inner: [number, number][] = [[0, 22.8], [5, 21.6], [11, 22.2], [15.5, 27.5], [21, 31], [30, 28], [41, 21], [50, 12]];
+  // ---- beard, Italian style: short, groomed, sharp lines. Densest around the
+  // mustache and chin, thinning toward the ears.
+  const right: [number, number][] = [[53, 7], [59, 9], [59, 24], [53, 35], [41, 44], [24, 50], [0, 52]];
+  const inner: [number, number][] = [[0, 22.8], [5, 21.6], [11, 22.2], [15.5, 27.5], [21, 31], [30, 28.5], [41, 22], [50, 13]];
   const outline: [number, number][] = [...right, ...mirror(right).reverse().slice(1), ...mirror(inner).reverse(), ...inner.slice(1)];
-  // stubble halo along the cheek line
   g.save();
-  smooth(g, outline); g.lineWidth = 16; g.strokeStyle = 'rgba(40,28,20,0.22)'; g.stroke();
-  g.fillStyle = BEARD; g.fill();
-  g.clip();
-  strokes(g, r, 2200, [-62, 0, 62, 56], ['#2f2219', '#0f0a07', '#3c2b20', '#1d1510'], 2.4, 2.2);
+  smooth(g, outline); g.clip();
+  const L = fx(-60, 30).x, R = fx(60, 30).x;
+  const across = g.createLinearGradient(L, 0, R, 0);
+  across.addColorStop(0, 'rgba(29,21,16,0.5)'); across.addColorStop(0.3, 'rgba(29,21,16,0.85)');
+  across.addColorStop(0.5, 'rgba(24,17,12,0.97)');
+  across.addColorStop(0.7, 'rgba(29,21,16,0.85)'); across.addColorStop(1, 'rgba(29,21,16,0.5)');
+  g.fillStyle = across; g.fillRect(0, 0, TEX_W, TEX_H);
+  strokes(g, r, 2600, [-60, 6, 60, 52], ['rgba(15,10,7,0.7)', 'rgba(60,44,33,0.45)'], 1.5, 1.6);
   g.restore();
-  // light stubble dots on the upper cheeks
-  for (let i = 0; i < 900; i++) {
-    const s = r() < 0.5 ? 1 : -1, ax = s * (30 + r() * 26), ay = 2 + r() * 16 - (Math.abs(ax) - 30) * 0.2;
-    const p = fx(ax, ay + 8); g.fillStyle = 'rgba(50,35,25,0.14)'; g.fillRect(p.x, p.y, 2, 2);
-  }
+  // crisp, clean cheek line
+  smooth(g, outline); g.lineWidth = 2; g.strokeStyle = 'rgba(29,21,16,0.55)'; g.stroke();
+  // fuller mustache and chin on top of the base
+  const must: [number, number][] = [[0, 22.6], [6, 21.6], [11, 22.2], [15.5, 27.4], [13, 28.2], [9, 25.8], [4, 25.4], [0, 25.8], [-4, 25.4], [-9, 25.8], [-13, 28.2], [-15.5, 27.4], [-11, 22.2], [-6, 21.6]];
+  g.save(); smooth(g, must); g.fillStyle = BEARD; g.fill(); g.clip();
+  strokes(g, r, 200, [-16, 21, 16, 29], ['#0e0907', '#33241a'], 1.5, 1.4); g.restore();
+  g.save(); smooth(g, [[-12, 36], [0, 35], [12, 36], [11, 47], [0, 52], [-11, 47]]); g.fillStyle = 'rgba(22,16,11,0.6)'; g.fill(); g.restore();
 
   // nose shading + nostrils (the 3D nose sits on top)
   g.fillStyle = 'rgba(140,85,60,0.35)';

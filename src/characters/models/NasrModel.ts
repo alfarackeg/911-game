@@ -33,8 +33,8 @@ export class NasrModel extends ChibiModel {
   protected buildHair(h: THREE.Group) {
     // tall pile of tight curls, lighter tips on the outside like the photo
     h.add(curls({
-      seed: 1997, count: 340, colors: [0x221811, 0x2b1e15, 0x3a291d, 0x6e5039, 0x8c6a4e],
-      reachFront: 0.98, reachBack: 1.12, crown: 0.22, frontLift: 0.08, size: [0.062, 0.102], tips: 0.45,
+      seed: 1997, count: 250, colors: [0x221811, 0x2b1e15, 0x3a291d, 0x6e5039, 0x8c6a4e],
+      reachFront: 0.98, reachBack: 1.08, crown: 0.12, frontLift: 0.05, size: [0.055, 0.085], tips: 0.4,
     }, HEAD_SCALE));
   }
 
