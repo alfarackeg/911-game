@@ -75,9 +75,12 @@ export class FaceTexture {
   private base = document.createElement('canvas');
   private key = '';
 
-  constructor(paintStatic: (g: Ctx) => void, private paintDynamic: (g: Ctx, s: FaceState) => void) {
-    for (const c of [this.canvas, this.base]) { c.width = TEX_W; c.height = TEX_H; }
-    paintStatic(this.base.getContext('2d')!);
+  /** scale < 1 gives a lighter texture (NPCs); painters always work in full-size coordinates. */
+  constructor(paintStatic: (g: Ctx) => void, private paintDynamic: (g: Ctx, s: FaceState) => void, private scale = 1) {
+    for (const c of [this.canvas, this.base]) { c.width = TEX_W * scale; c.height = TEX_H * scale; }
+    const b = this.base.getContext('2d')!;
+    b.setTransform(scale, 0, 0, scale, 0, 0);
+    paintStatic(b);
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
@@ -89,7 +92,9 @@ export class FaceTexture {
     if (key === this.key) return;
     this.key = key;
     const g = this.canvas.getContext('2d')!;
+    g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(this.base, 0, 0);
+    g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     this.paintDynamic(g, s);
     this.texture.needsUpdate = true;
   }

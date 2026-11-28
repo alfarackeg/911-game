@@ -63,3 +63,30 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 .char-card .crole { font-size: 12px; color: var(--muted); font-weight: 600; }
 .char-card.current { background: #d7f5ec; }
 .char-card .num { font: 700 11px system-ui; color: var(--muted); }
+
+/* ---------- minigames ---------- */
+#minigame { position: fixed; inset: 0; display: grid; place-items: center; background: #1d1b2f88; padding: 16px; z-index: 4; }
+.minigame { background: var(--paper); border: 4px solid var(--ink); border-radius: 20px; box-shadow: 8px 8px 0 var(--ink); padding: 18px 22px; width: min(760px, 100%); max-height: 100%; overflow: auto; direction: rtl; }
+.minigame h2 { margin: 0 0 6px; font-size: 22px; }
+.minigame .sub { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+.minigame .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.minigame .meter { flex: 1; min-width: 120px; height: 14px; border: 2px solid var(--ink); border-radius: 8px; background: #eee; overflow: hidden; }
+.minigame .meter i { display: block; height: 100%; background: var(--accent); transition: width .15s; }
+.minigame .opt { display: block; width: 100%; text-align: right; margin: 6px 0; }
+.minigame .opt.sel { background: #ffe1cf; }
+.minigame .opt.right { background: #c8f2d8; }
+.minigame .opt.wrong { background: #f8c9c3; }
+.minigame .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.minigame .big { font-size: 30px; font-weight: 900; }
+.minigame .warn { color: #c0392b; font-weight: 800; }
+.minigame .good { color: #16a085; font-weight: 800; }
+.minigame kbd { display: inline-block; min-width: 1.4em; padding: 0 5px; border: 2px solid var(--ink); border-bottom-width: 3px; border-radius: 5px; background: #fff; font: 700 12px/1.5 system-ui; text-align: center; direction: ltr; }
+.keypad .phone { width: 220px; margin: 10px auto; background: #2b2d31; border-radius: 26px 26px 18px 18px; padding: 16px 14px; border: 3px solid var(--ink); }
+.keypad .phone.hidden { opacity: .35; }
+.keypad .screen { background: #9fc29b; color: #1d2b1a; font: 700 24px/1.4 ui-monospace, monospace; min-height: 46px; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; letter-spacing: 2px; }
+.keypad .screen .ph { opacity: .4; }
+.keypad .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.keypad .k { background: #d7d7d7; border-radius: 10px; text-align: center; padding: 3px 0; line-height: 1.1; }
+.keypad .k.on { background: #ffd32a; }
+.keypad .k b { display: block; font: 800 18px system-ui; }
+.keypad .k small { font: 600 10px system-ui; color: #555; }

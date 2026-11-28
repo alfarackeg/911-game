@@ -14,7 +14,9 @@ export interface SaveData {
   prologue: PrologueState;
   flags: string[];
   talks: Record<string, number>;
+  /** @deprecated older saves; now inside `missions` */
   warehouse?: WhState;
+  missions?: Record<string, unknown>;
 }
 
 const KEY = 'six-idiots.save.v1';

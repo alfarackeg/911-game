@@ -23,6 +23,8 @@ export interface ChibiSpec {
   ears: { r: number; spread: number; angle: number; y: number };
   /** Make the character taller (+) or shorter (-) by this much, via longer/shorter legs. */
   lift?: number;
+  /** Face texture resolution multiplier (NPCs use 0.5 to save memory). */
+  faceScale?: number;
 }
 
 export interface CurlOptions {
@@ -67,17 +69,17 @@ export function curls(o: CurlOptions, headScale: THREE.Vector3) {
 }
 
 export abstract class ChibiModel extends CharacterModel {
-  protected abstract spec(): ChibiSpec;
+  protected abstract spec(def: Look): ChibiSpec;
   protected abstract buildHair(head: THREE.Group, spec: ChibiSpec): void;
 
-  protected override buildHead(_def: Look) {
-    const sp = this.spec();
+  protected override buildHead(def: Look) {
+    const sp = this.spec(def);
     if (sp.lift) this.applyLift(sp.lift);
     const h = this.head;
     h.position.y = sp.headY + (sp.lift ?? 0);
     this.body.add(h);
 
-    const face = new FaceTexture(sp.paintStatic, sp.paintDynamic);
+    const face = new FaceTexture(sp.paintStatic, sp.paintDynamic, sp.faceScale ?? 1);
     h.userData.face = face;
     const geo = new THREE.SphereGeometry(HEAD_R, 48, 32);
     const p = geo.attributes.position as THREE.BufferAttribute;

@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import type { CharacterDef } from './characterData';
 
 /** Anything with a look can use this model: the six friends and NPCs. */
-export type Look = Pick<CharacterDef, 'shirt' | 'pants' | 'skin' | 'hair' | 'height' | 'width'> & { prop?: CharacterDef['prop'] };
+export type Look = Pick<CharacterDef, 'shirt' | 'pants' | 'skin' | 'hair' | 'height' | 'width'> & {
+  prop?: CharacterDef['prop'];
+  /** Optional NPC face/hair details for the generic chibi model. */
+  npc?: { hairStyle?: 'short' | 'curly' | 'bald' | 'long' | 'grey'; mustache?: boolean; beard?: boolean; glasses?: boolean; seed?: number };
+};
 
 export type Expression = 'neutral' | 'happy' | 'shocked' | 'annoyed';
 

@@ -12,8 +12,19 @@ import { Interaction } from '../interaction/Interaction';
 import { NPC, NPC_DEFS } from '../npc/NPC';
 import { Prologue } from '../missions/Prologue';
 import { WarehouseMission } from '../missions/WarehouseMission';
+import { ferasMission } from '../missions/FerasMission';
+import type { MissionHost, MissionLike, Objective } from '../missions/Mission';
+import { Minigame } from '../minigames/Minigame';
+import { EPILOGUE } from '../dialogue/epilogue';
 import { UI } from '../ui/UI';
 import { Save, type SaveData, type Settings } from '../save/Save';
+
+/** Every friend's mission, in the order they appear in the overview. */
+function createMissions(host: MissionHost): MissionLike[] {
+  return [new WarehouseMission(host), ...MISSION_FACTORIES.map(f => f(host))];
+}
+/** Filled in as each friend's mission is added (see src/missions). */
+const MISSION_FACTORIES: ((h: MissionHost) => MissionLike)[] = [ferasMission];
 
 export class Game {
   private renderer: THREE.WebGLRenderer;
@@ -41,7 +52,7 @@ export class Game {
   private markers = new Map<CharacterId, THREE.Mesh>();
   private plazaMarker: THREE.Mesh;
   private releasingPointer = false;
-  private warehouse!: WarehouseMission;
+  private missions: MissionLike[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -63,16 +74,21 @@ export class Game {
     for (const d of NPC_DEFS) this.npcs.push(new NPC(d, this.scene));
 
     this.registerInteractions();
-    this.warehouse = new WarehouseMission({
+    const host: MissionHost = {
       scene: this.scene, world: this.world, interaction: this.interaction,
-      current: () => this.current, nasr: () => this.chars.get('Nasr')!,
+      current: () => this.current, char: id => this.chars.get(id)!, nasr: () => this.chars.get('Nasr')!,
       converse: (s, p) => this.converse(s, p),
       toast: (t, sec) => this.ui.toast(t, sec), play: id => this.audio.play(id),
       snapCamera: yaw => { this.cam.snapTo(this.player.position); this.cam.yaw = yaw; },
       adjustStatus: (id, d) => { this.status[id] = THREE.MathUtils.clamp(this.status[id] + d, 0, 100); },
-      save: () => this.saveGame(), busy: () => this.dialogue.active, hasFlag: f => this.flags.has(f),
-    });
-    this.npcs.push(...this.warehouse.npcs);
+      setStatus: (id, v) => { this.status[id] = THREE.MathUtils.clamp(v, 0, 100); },
+      status: id => this.status[id],
+      save: () => this.saveGame(), busy: () => this.dialogue.active || !!Minigame.current,
+      hasFlag: f => this.flags.has(f), addFlag: f => { this.flags.add(f); },
+    };
+    this.missions = createMissions(host);
+    for (const m of this.missions) this.npcs.push(...m.npcs);
+    Minigame.paused = () => !!this.ui.screen;
     this.wireUI(canvas);
     this.applySettings();
     addEventListener('resize', () => this.resize());
@@ -114,12 +130,14 @@ export class Game {
     });
     for (const loc of this.world.locations) {
       if (loc.id === 'ahwa' || loc.id === 'kiosk') continue;
-      // Nasr's warehouse opens once the prologue is done (Stage 3)
-      const opens = () => loc.id === 'warehouse' && this.current === 'Nasr' && this.prologue.state.stage === 'done';
+      // a friend's own place opens for them once the prologue is done
+      const mission = () => this.missions.find(m => m.locationId === loc.id);
+      const opens = () => { const m = mission(); return !!m && this.current === m.owner && this.prologue.state.stage === 'done'; };
       this.interaction.add({
-        position: () => loc.door, radius: 2.2, prompt: () => opens() ? `ادخل ${loc.name}` : `${loc.name} (قريبًا)`,
+        position: () => loc.door, radius: 2.2,
+        prompt: () => opens() ? `ادخل ${loc.name}` : mission() ? `${loc.name} (مكان ${mission()!.owner})` : `${loc.name} (قريبًا)`,
         action: () => {
-          if (opens()) return this.warehouse.enter();
+          if (opens()) return mission()!.enter();
           this.audio.play('door'); this.converse(doorTalk(this.current, loc.id), null);
         },
       });
@@ -174,7 +192,7 @@ export class Game {
     Save.clear();
     this.flags.clear(); this.talks = {};
     this.prologue.state = { stage: 'intro' };
-    this.warehouse.restore(undefined);
+    for (const m of this.missions) m.restore(undefined);
     for (const id of CHARACTER_IDS) {
       const [x, z] = CHARACTERS[id].spawn;
       this.chars.get(id)!.setState({ x, y: 0, z, heading: Math.atan2(-x, -z) });
@@ -192,7 +210,8 @@ export class Game {
       const s = data.characters[id];
       if (s) { this.chars.get(id)!.setState(s); this.status[id] = s.status; }
     }
-    this.warehouse.restore(data.warehouse);
+    const saved = data.missions ?? (data.warehouse ? { warehouse: data.warehouse } : {});
+    for (const m of this.missions) m.restore(saved[m.id]);
     this.start(data.current);
     this.ui.toast('رجعنا تاني 👋');
   }
@@ -233,6 +252,39 @@ export class Game {
     this.prologue.state.stage = 'done';
     this.audio.play('success');
     this.ui.toast('خلصت البرولوج! 🎉', 3);
+    this.saveGame();
+  }
+
+  /** After the prologue: the current friend's mission, or the overview of everyone's day. */
+  private dayObjective(allDone: boolean): Objective {
+    const mine = this.missions.find(m => m.owner === this.current);
+    if (mine && mine.started() && !mine.done()) { const o = mine.objective(); if (o) return o; }
+    if (allDone && !this.flags.has('epilogue')) return {
+      title: `آخر اليوم: اتجمعوا على القهوة (${this.prologue.present.size}/6)`,
+      items: CHARACTER_IDS.map(id => ({ label: id, done: this.prologue.present.has(id) })),
+    };
+    if (this.flags.has('epilogue')) return { title: 'يوم عادي جدًا… خلص 🎉', items: [{ label: 'لف في المدينة براحتك', done: true }] };
+    const n = this.missions.filter(m => m.done()).length;
+    return {
+      title: `يوم الشلة (${n}/${this.missions.length}) · F للتبديل`,
+      items: this.missions.map(m => ({ label: `${m.owner}: ${m.title}`, done: m.done() })),
+    };
+  }
+
+  private async runEpilogue() {
+    this.flags.add('epilogue');
+    CHARACTER_IDS.forEach((id, i) => {
+      const a = ((i + 0.5) / CHARACTER_IDS.length) * Math.PI * 2;
+      const c = this.chars.get(id)!;
+      c.setState({ x: Math.sin(a) * 3.4, y: 0, z: 2.2 + Math.cos(a) * 3.4, heading: 0 });
+      c.faceTowards(new THREE.Vector3(0, 0, 2.2));
+    });
+    this.cam.setDialogueFocus(new THREE.Vector3(0, 0, 2.2));
+    this.cam.yaw = 0;
+    await this.dialogue.play(EPILOGUE(this.flags));
+    this.cam.setDialogueFocus(null);
+    this.audio.play('success');
+    this.ui.toast('خلصت اللعبة! 🎉 يوم عادي جدًا', 4);
     this.saveGame();
   }
 
@@ -281,7 +333,8 @@ export class Game {
     Save.write({
       version: 1, savedAt: Date.now(), current: this.current, characters,
       prologue: { ...this.prologue.state, stage: this.prologue.state.stage === 'finale' ? 'gather' : this.prologue.state.stage },
-      flags: [...this.flags], talks: this.talks, warehouse: this.warehouse.state,
+      flags: [...this.flags], talks: this.talks,
+      missions: Object.fromEntries(this.missions.map(m => [m.id, m.state])),
     });
   }
 
@@ -297,6 +350,10 @@ export class Game {
   private handleKeys() {
     const k = (c: string) => this.input.wasPressed(c);
     const screen = this.ui.screen;
+    if (Minigame.current && !screen) { // minigames own the keyboard (except Esc = pause)
+      if (k('Escape')) { this.releasingPointer = true; this.input.unlock(); this.ui.show('pause'); }
+      return;
+    }
     if (k('Escape')) {
       if (this.ui.back()) return;
       if (screen === 'pause' || screen === 'switcher') return this.resume();
@@ -311,7 +368,8 @@ export class Game {
       if (screen === 'switcher') return this.resume();
       this.releasingPointer = true; this.input.unlock(); this.ui.show('switcher'); return;
     }
-    for (let i = 0; i < 6; i++) if (k(`Digit${i + 1}`)) {
+    const digitsTaken = this.missions.some(m => m.owner === this.current && m.capturesDigits?.());
+    for (let i = 0; i < 6; i++) if (k(`Digit${i + 1}`) && !digitsTaken) {
       if (this.dialogue.waitingForChoice) this.dialogue.pickChoice(i);
       else if ((!screen || screen === 'switcher') && !this.dialogue.active) {
         if (CHARACTER_IDS[i] !== this.current) this.switchTo(CHARACTER_IDS[i]);
@@ -327,7 +385,8 @@ export class Game {
     if (this.ui.screen) return; // paused
 
     this.dialogue.update(dt);
-    const talking = this.dialogue.active;
+    Minigame.current?.update(dt);
+    const talking = this.dialogue.active || !!Minigame.current;
     if (talking && (this.input.wasPressed('KeyE') || this.input.wasPressed('Space') || this.input.wasPressed('Enter'))) this.dialogue.advance();
 
     // Player movement (camera-relative)
@@ -342,7 +401,7 @@ export class Game {
     const running = this.input.isDown('ShiftLeft') || this.input.isDown('ShiftRight');
     const p = this.player;
     const vyBefore = p.velocity.y;
-    const canJump = !talking && !(this.current === 'Nasr' && this.warehouse.isCarrying()); // too heavy to jump
+    const canJump = !talking && !this.missions.some(m => m.owner === this.current && m.blocksJump?.()); // e.g. carrying something heavy
     p.control(dt, move, running, canJump && this.input.wasPressed('Space'), this.world);
     if (this.wasGrounded && !p.grounded && p.velocity.y > 0) this.audio.play('jump');
     if (!this.wasGrounded && p.grounded && vyBefore < -6) this.audio.play('land');
@@ -374,12 +433,15 @@ export class Game {
 
     // Mission
     if (this.prologue.update(this.chars, this.world) && !talking) this.runFinale();
-    this.warehouse.update(dt);
+    for (const m of this.missions) m.update(dt);
     const prologueDone = this.prologue.state.stage === 'done';
-    this.ui.setObjective(talking ? null : prologueDone ? this.warehouse.objective() : this.prologue.objective());
-    const gathering = this.prologue.state.stage === 'gather';
+    const allDone = prologueDone && this.missions.every(m => m.done());
+    if (allDone && !this.flags.has('epilogue') && this.prologue.present.size === CHARACTER_IDS.length && !talking) this.runEpilogue();
+    this.ui.setObjective(talking ? null : prologueDone ? this.dayObjective(allDone) : this.prologue.objective());
+    const gathering = this.prologue.state.stage === 'gather' || (allDone && !this.flags.has('epilogue'));
     const t = performance.now() / 1000;
-    const guide = prologueDone ? this.warehouse.target() : null;
+    const mine = this.missions.find(m => m.owner === this.current);
+    const guide = prologueDone && !allDone && mine ? mine.target() : null;
     this.plazaMarker.visible = gathering || !!guide;
     this.plazaMarker.rotation.y = t * 2;
     if (guide) this.plazaMarker.position.set(guide.x, 3.4 + Math.sin(t * 3) * 0.2, guide.z);
@@ -387,7 +449,7 @@ export class Game {
     this.plazaMarker.scale.setScalar(guide ? 0.45 : 1);
     for (const [id, m] of this.markers) {
       const c = this.chars.get(id)!;
-      m.visible = gathering && id !== this.current && !this.prologue.present.has(id);
+      m.visible = gathering && id !== this.current && !this.prologue.present.has(id) && !this.dialogue.active;
       m.position.set(c.position.x, c.position.y + 3 + Math.sin(t * 4) * 0.15, c.position.z);
     }
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CharacterModel, type Look } from '../characters/CharacterModel';
+import type { CharacterModel, Look } from '../characters/CharacterModel';
+import { GenericChibi } from '../characters/models/GenericChibi';
 import type { World } from '../world/World';
 
 export interface NPCDef {
@@ -24,7 +25,7 @@ export class NPC {
   barkCooldown = 0;
 
   constructor(readonly def: NPCDef, scene: THREE.Scene) {
-    this.model = new CharacterModel(def.look);
+    this.model = new GenericChibi(def.look);
     this.position.set(def.position[0], 0, def.position[1]);
     scene.add(this.model.group);
   }
@@ -64,12 +65,13 @@ export class NPC {
 const skin = [0xc68a5e, 0xb9805a, 0xd1a07a, 0x9c6b48];
 const shirts = [0x1abc9c, 0x3498db, 0xe67e22, 0x95a5a6, 0xf1c40f, 0x7f8c8d];
 const look = (i: number, extra: Partial<Look> = {}): Look => ({
-  shirt: shirts[i % shirts.length], pants: 0x3d3d3d, skin: skin[i % skin.length], hair: 0x1c1410, height: 0.95 + (i % 3) * 0.05, width: 1, ...extra,
+  shirt: shirts[i % shirts.length], pants: 0x3d3d3d, skin: skin[i % skin.length], hair: 0x1c1410, height: 0.95 + (i % 3) * 0.05, width: 1,
+  npc: { seed: 11 + i, hairStyle: (['short', 'curly', 'short', 'bald', 'short', 'curly'] as const)[i % 6], mustache: i % 2 === 1 }, ...extra,
 });
 
 export const NPC_DEFS: NPCDef[] = [
-  { name: 'sayed', look: look(0, { shirt: 0xffffff, pants: 0x2c3e50, width: 1.25 }), position: [0, -4.6], talkable: true },
-  { name: 'hamdy', look: look(1, { shirt: 0x7f8c8d, hair: 0xbdc3c7 }), position: [-14, 15.8], talkable: true },
+  { name: 'sayed', look: look(0, { shirt: 0xffffff, pants: 0x2c3e50, width: 1.25, npc: { seed: 21, hairStyle: 'grey', mustache: true } }), position: [0, -4.6], talkable: true },
+  { name: 'hamdy', look: look(1, { shirt: 0x7f8c8d, npc: { seed: 22, hairStyle: 'bald', beard: true, glasses: true } }), position: [-14, 15.8], talkable: true },
   { name: 'passerby', look: look(2), position: [-16, -16], route: [[-16, -16], [16, -16], [16, 16], [-16, 16]], barks: [] },
   { name: 'passerby', look: look(3), position: [10, -24], route: [[10, -24], [-40, -24], [-40, -18]], barks: [] },
   { name: 'passerby', look: look(4), position: [24, 30], route: [[24, 30], [24, -10], [29, -10]], barks: [] },

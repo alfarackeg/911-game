@@ -1,14 +1,12 @@
 import * as THREE from 'three';
 import type { Character } from '../characters/Character';
-import type { CharacterId } from '../characters/characterData';
 import type { NasrModel } from '../characters/models/NasrModel';
-import type { SoundId } from '../audio/Audio';
 import type { Script } from '../dialogue/Dialogue';
+import type { MissionHost, MissionLike } from './Mission';
 import { NPC as NPC_NAMES } from '../dialogue/scripts';
 import { WH_ARRIVE, WH_BEAM_LINES, WH_LATE_CALL, WH_MEASURED, WH_RAGAB_INTERRUPT, whInspection } from '../dialogue/warehouseScripts';
-import type { Interaction } from '../interaction/Interaction';
 import { NPC } from '../npc/NPC';
-import { makeSign, type World } from '../world/World';
+import { makeSign } from '../world/World';
 
 // Stage 3: Nasr's first job. A real warehouse interior (built far from town and
 // reached through the warehouse door) with a playable rack install:
@@ -25,22 +23,6 @@ export interface WhState {
   time: number;          // seconds left before the afternoon prayer
   lateCalled: boolean;
   ragabDone: boolean;
-}
-
-export interface MissionHost {
-  scene: THREE.Scene;
-  world: World;
-  interaction: Interaction;
-  current(): CharacterId;
-  nasr(): Character;
-  converse(script: Script, partner: THREE.Vector3 | null): Promise<void>;
-  toast(text: string, seconds?: number): void;
-  play(id: SoundId): void;
-  snapCamera(yaw: number): void;
-  adjustStatus(id: CharacterId, delta: number): void;
-  save(): void;
-  busy(): boolean;
-  hasFlag(f: string): boolean;
 }
 
 const X0 = 200, Z0 = 0;                 // interior origin, far outside town
@@ -73,7 +55,11 @@ function beamPair() {
   return g;
 }
 
-export class WarehouseMission {
+export class WarehouseMission implements MissionLike {
+  readonly id = 'warehouse';
+  readonly owner = 'Nasr' as const;
+  readonly locationId = 'warehouse' as const;
+  readonly title = 'رف المخزن';
   state: WhState = WarehouseMission.fresh();
   readonly npcs: NPC[] = [];
   private carrying: Part | null = null;
@@ -95,9 +81,9 @@ export class WarehouseMission {
     host.scene.add(this.built);
     this.tapeLine = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.02, 0.06), new THREE.MeshBasicMaterial({ color: C.tape }));
     this.tapeLine.position.set(FRAME.x, 0.05, FRAME.z + 0.9); host.scene.add(this.tapeLine);
-    const look = (shirt: number, extra = {}) => ({ shirt, pants: 0x2d3436, skin: 0xc68a5e, hair: 0x1b130e, height: 1, width: 1.15, ...extra });
-    this.manager = new NPC({ name: 'manager', look: look(0x2c3e50, { width: 1.3 }), position: [X0 - 5, Z0 + 2] }, host.scene);
-    this.ragab = new NPC({ name: 'ragab', look: look(0x7f8c8d, { hair: 0x9e9e9e }), position: [X0 + 9, Z0 - 6] }, host.scene);
+    const look = (shirt: number, extra = {}) => ({ shirt, pants: 0x2d3436, skin: 0xc68a5e, hair: 0x1b130e, height: 1, width: 1.1, ...extra });
+    this.manager = new NPC({ name: 'manager', look: look(0x2c3e50, { width: 1.3, npc: { seed: 31, hairStyle: 'short', mustache: true, glasses: true } }), position: [X0 - 5, Z0 + 2] }, host.scene);
+    this.ragab = new NPC({ name: 'ragab', look: look(0x7f8c8d, { npc: { seed: 32, hairStyle: 'grey', beard: true } }), position: [X0 + 9, Z0 - 6] }, host.scene);
     this.npcs.push(this.manager, this.ragab);
     this.registerInteractions();
     this.sync();
@@ -165,6 +151,9 @@ export class WarehouseMission {
   private get isNasr() { return this.host.current() === 'Nasr'; }
   inside(c: Character) { return Math.abs(c.position.x - X0) < W / 2 && Math.abs(c.position.z - Z0) < D / 2 + 0.5; }
   isCarrying() { return !!this.carrying; }
+  blocksJump() { return this.isNasr && !!this.carrying; }
+  started() { return this.state.stage !== 'locked'; }
+  done() { return this.state.stage === 'done'; }
   get active() { return this.state.stage !== 'locked' && this.state.stage !== 'done'; }
 
   private hat(on: boolean) { (this.host.nasr().model as NasrModel).wearHardHat?.(on); }
@@ -334,8 +323,8 @@ export class WarehouseMission {
 
   objective(): { title: string; items: { label: string; done: boolean }[] } | null {
     const s = this.state;
-    if (s.stage === 'done') return { title: 'مهمة المخزن خلصت ✔', items: [{ label: 'الجاية: باقي الشلة (قريبًا)', done: false }] };
-    if (s.stage === 'locked') return { title: 'المهمة الجاية: مخزن Nasr', items: [{ label: 'روح المخزن بـ Nasr (F للتبديل)', done: false }] };
+    if (s.stage === 'done') return null;
+    if (s.stage === 'locked') return null;
     const t = Math.ceil(s.time), clock = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     return {
       title: `ركّب الرف قبل العصر ⏱ ${clock}`,
@@ -348,7 +337,8 @@ export class WarehouseMission {
     };
   }
 
-  restore(s: WhState | undefined) {
+  restore(raw: unknown) {
+    const s = raw as WhState | undefined;
     this.drop();
     this.state = s ? { ...WarehouseMission.fresh(), ...s } : WarehouseMission.fresh();
     if (this.state.stage === 'arrive') this.state.stage = 'measure';
