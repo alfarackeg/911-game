@@ -69,21 +69,40 @@ export function strokes(g: Ctx, rand: () => number, n: number, box: [number, num
 
 export interface FaceState { expr: string; mouthOpen: boolean; blink: boolean }
 
+/**
+ * Region of the face texture that changes (eyes, brows, mouth), in face degrees.
+ * Only this small patch is repainted and re-uploaded on blinks/talking/expressions;
+ * the rest of the head texture is static.
+ */
+export const FACE_LON = 56, FACE_LAT_TOP = -27, FACE_LAT_BOTTOM = 45;
+const X0 = (0.25 - FACE_LON / 360) * TEX_W, X1 = (0.25 + FACE_LON / 360) * TEX_W;
+const Y0 = (0.5 + FACE_LAT_TOP / 180) * TEX_H, Y1 = (0.5 + FACE_LAT_BOTTOM / 180) * TEX_H;
+
+/** Sphere-segment parameters for the overlay mesh that shows the dynamic patch. */
+export const FACE_SEGMENT = {
+  phiStart: (X0 / TEX_W) * Math.PI * 2, phiLength: ((X1 - X0) / TEX_W) * Math.PI * 2,
+  thetaStart: (Y0 / TEX_H) * Math.PI, thetaLength: ((Y1 - Y0) / TEX_H) * Math.PI,
+};
+
 export class FaceTexture {
+  /** Static head texture: skin, hair, beard, nose shading. Uploaded once. */
   readonly texture: THREE.CanvasTexture;
-  private canvas = document.createElement('canvas');
+  /** Small transparent texture with eyes, brows and mouth. Updated on state changes. */
+  readonly overlay: THREE.CanvasTexture;
   private base = document.createElement('canvas');
+  private dyn = document.createElement('canvas');
   private key = '';
 
   /** scale < 1 gives a lighter texture (NPCs); painters always work in full-size coordinates. */
   constructor(paintStatic: (g: Ctx) => void, private paintDynamic: (g: Ctx, s: FaceState) => void, private scale = 1) {
-    for (const c of [this.canvas, this.base]) { c.width = TEX_W * scale; c.height = TEX_H * scale; }
+    this.base.width = TEX_W * scale; this.base.height = TEX_H * scale;
+    this.dyn.width = Math.ceil((X1 - X0) * scale); this.dyn.height = Math.ceil((Y1 - Y0) * scale);
     const b = this.base.getContext('2d')!;
     b.setTransform(scale, 0, 0, scale, 0, 0);
     paintStatic(b);
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.anisotropy = 4;
+    this.texture = new THREE.CanvasTexture(this.base);
+    this.overlay = new THREE.CanvasTexture(this.dyn);
+    for (const t of [this.texture, this.overlay]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
     this.set({ expr: 'neutral', mouthOpen: false, blink: false });
   }
 
@@ -91,11 +110,11 @@ export class FaceTexture {
     const key = `${s.expr}|${s.mouthOpen}|${s.blink}`;
     if (key === this.key) return;
     this.key = key;
-    const g = this.canvas.getContext('2d')!;
+    const g = this.dyn.getContext('2d')!;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(this.base, 0, 0);
-    g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    g.clearRect(0, 0, this.dyn.width, this.dyn.height);
+    g.setTransform(this.scale, 0, 0, this.scale, -X0 * this.scale, -Y0 * this.scale);
     this.paintDynamic(g, s);
-    this.texture.needsUpdate = true;
+    this.overlay.needsUpdate = true;
   }
 }

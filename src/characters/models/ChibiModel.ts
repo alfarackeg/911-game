@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CharacterModel, type Expression, type Look } from '../CharacterModel';
-import { FaceTexture, rng, type Ctx, type FaceState } from '../face/FaceCanvas';
+import { FACE_SEGMENT, FaceTexture, rng, type Ctx, type FaceState } from '../face/FaceCanvas';
 import { tmesh, toonMap } from '../toon';
 
 // Shared base for the six friends' chibi models: big head with a hand-painted
@@ -81,18 +81,27 @@ export abstract class ChibiModel extends CharacterModel {
 
     const face = new FaceTexture(sp.paintStatic, sp.paintDynamic, sp.faceScale ?? 1);
     h.userData.face = face;
-    const geo = new THREE.SphereGeometry(HEAD_R, 48, 32);
-    const p = geo.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i), t = Math.max(0, -y / HEAD_R);
-      if (!t) continue;
-      p.setX(i, p.getX(i) * (1 - sp.jaw.taper * Math.pow(t, 1.5)));
-      p.setZ(i, p.getZ(i) * (1 - sp.jaw.flat * t * t));
-      p.setY(i, y * (1 + sp.jaw.chin * t));
-    }
-    geo.computeVertexNormals();
-    const skull = new THREE.Mesh(geo, toonMap(face.texture));
+    const shape = (geo: THREE.SphereGeometry) => {
+      const p = geo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i), t = Math.max(0, -y / HEAD_R);
+        if (!t) continue;
+        p.setX(i, p.getX(i) * (1 - sp.jaw.taper * Math.pow(t, 1.5)));
+        p.setZ(i, p.getZ(i) * (1 - sp.jaw.flat * t * t));
+        p.setY(i, y * (1 + sp.jaw.chin * t));
+      }
+      geo.computeVertexNormals();
+      return geo;
+    };
+    const skull = new THREE.Mesh(shape(new THREE.SphereGeometry(HEAD_R, 48, 32)), toonMap(face.texture));
     skull.scale.copy(sp.headScale); skull.castShadow = true; h.add(skull);
+    // eyes/brows/mouth live on a thin overlay patch over the face (cheap to update)
+    const f = FACE_SEGMENT;
+    const overlayMat = toonMap(face.overlay);
+    overlayMat.transparent = true; overlayMat.depthWrite = false;
+    overlayMat.polygonOffset = true; overlayMat.polygonOffsetFactor = -2; overlayMat.polygonOffsetUnits = -2;
+    const overlay = new THREE.Mesh(shape(new THREE.SphereGeometry(HEAD_R * 1.003, 24, 16, f.phiStart, f.phiLength, f.thetaStart, f.thetaLength)), overlayMat);
+    overlay.scale.copy(sp.headScale); overlay.renderOrder = 1; h.add(overlay);
 
     const nose = tmesh(new THREE.SphereGeometry(sp.nose.r, 14, 10), sp.skin);
     nose.scale.set(...sp.nose.scale); nose.position.set(0, sp.nose.y, sp.nose.z); h.add(nose);

@@ -58,6 +58,7 @@ export class FerasMission extends InteriorMission<State> {
         const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.12 + Math.random() * 0.08, 6, 4), new THREE.MeshLambertMaterial({ color: [0x7a8c3a, 0x9c7a3c, 0x5f7a2a][i % 3] }));
         leaf.scale.y = 0.4; leaf.position.set((Math.random() - 0.5) * 1.2, 0.05, (Math.random() - 0.5) * 1.2); g.add(leaf);
       }
+      g.userData.dynamic = true; // swept away later: keep out of the static merge
       g.position.set(o.x + dx, 0, o.z + dz); s.add(g); this.piles.push(g);
     });
 

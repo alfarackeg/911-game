@@ -13,21 +13,51 @@ export interface Location {
 const lambert = (color: number) => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
 /** Canvas-text sign. Canvas uses the browser's text shaper, so Arabic joins and runs RTL correctly. */
+/**
+ * Canvas-text sign. Canvas uses the browser's text shaper, so Arabic joins and
+ * runs RTL correctly. Text is shrunk to fit and wrapped onto several lines when
+ * the sign is narrow (posters), so it is never cut off at the edges.
+ */
 export function makeSign(ar: string, en: string, bg: string, fg = '#fff', w = 4, h = 1.4): THREE.Mesh {
   const c = document.createElement('canvas');
-  c.width = 512; c.height = Math.round(512 * h / w);
+  const scale = 1024 / Math.max(w, h);
+  c.width = Math.round(w * scale); c.height = Math.round(h * scale);
   const g = c.getContext('2d')!;
-  g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
-  g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(8, 8, c.width - 16, c.height - 16);
+  const W = c.width, H = c.height, pad = Math.min(W, H) * 0.08;
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = fg; g.lineWidth = Math.max(6, Math.min(W, H) * 0.03); g.strokeRect(pad / 2, pad / 2, W - pad, H - pad);
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+
+  const maxW = W - pad * 2.4;
+  const enH = en ? H * 0.16 : 0;
+  const boxH = H - pad * 2 - enH * 1.3;
+  // find the largest font size where the Arabic fits, wrapping by words if needed
+  const words = ar.split(' ');
+  let lines: string[] = [ar], size = boxH * 0.8;
+  for (; size > 8; size *= 0.93) {
+    g.font = `700 ${size}px Cairo, sans-serif`;
+    lines = []; let cur = '';
+    for (const word of words) {
+      const next = cur ? cur + ' ' + word : word;
+      if (g.measureText(next).width <= maxW || !cur) cur = next; else { lines.push(cur); cur = word; }
+    }
+    lines.push(cur);
+    const widest = Math.max(...lines.map(l => g.measureText(l).width));
+    if (widest <= maxW && lines.length * size * 1.25 <= boxH) break;
+  }
   g.direction = 'rtl';
-  g.font = `700 ${Math.round(c.height * 0.42)}px Cairo, sans-serif`;
-  g.fillText(ar, c.width / 2, c.height * 0.42);
-  g.direction = 'ltr';
-  g.font = `600 ${Math.round(c.height * 0.17)}px Cairo, sans-serif`;
-  g.fillText(en, c.width / 2, c.height * 0.8);
+  g.font = `700 ${size}px Cairo, sans-serif`;
+  const top = pad + (boxH - lines.length * size * 1.25) / 2 + size * 0.62;
+  lines.forEach((l, i) => g.fillText(l, W / 2, top + i * size * 1.25));
+  if (en) {
+    g.direction = 'ltr';
+    let es = enH;
+    do { g.font = `600 ${es}px Cairo, sans-serif`; es *= 0.92; } while (g.measureText(en).width > maxW && es > 6);
+    g.fillText(en, W / 2, H - pad - enH * 0.6);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
 }
 

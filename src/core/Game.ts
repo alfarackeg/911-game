@@ -19,6 +19,7 @@ import { mission7at7ot } from '../missions/7at7otMission';
 import { ablenkenoMission } from '../missions/AblenkenoMission';
 import type { MissionHost, MissionLike, Objective } from '../missions/Mission';
 import { Minigame } from '../minigames/Minigame';
+import { mergeWorld } from './merge';
 import { EPILOGUE } from '../dialogue/epilogue';
 import { UI } from '../ui/UI';
 import { Save, type SaveData, type Settings } from '../save/Save';
@@ -67,7 +68,6 @@ export class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.input = new Input(canvas);
     this.world = new World(this.scene);
-    if (desktop) this.world.sun.shadow.mapSize.set(4096, 4096);
     this.ui = new UI(this.settings);
 
     for (const id of CHARACTER_IDS) {
@@ -101,12 +101,63 @@ export class Game {
     this.applySettings();
     addEventListener('resize', () => this.resize());
     this.resize();
+    this.setupCulling();
     this.ui.setContinueEnabled(!!Save.load());
     this.ui.show('menu');
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
   private get player() { return this.chars.get(this.current)!; }
+
+  // ---------------------------------------------------------------- performance
+  /** Town is region -1; each interior is built 100 m apart starting at x = 200. */
+  private regionOf(x: number) { return x < 150 ? -1 : Math.round((x - 200) / 100); }
+  private staticParts: { obj: THREE.Object3D; region: number }[] = [];
+  private lateParts: THREE.Object3D[] = [];   // groups that were empty at start (filled later)
+
+  /**
+   * Only draw the area the player is in (the town, or one interior), and push
+   * every shader and texture to the GPU now so nothing compiles or uploads
+   * mid-game when the camera turns.
+   */
+  private setupCulling() {
+    const dynamic = new Set<THREE.Object3D>([this.plazaMarker, ...this.markers.values()]);
+    for (const c of this.chars.values()) dynamic.add(c.model.group);
+    for (const n of this.npcs) dynamic.add(n.model.group);
+    const box = new THREE.Box3(), centre = new THREE.Vector3();
+    for (const obj of this.scene.children) {
+      if (dynamic.has(obj) || (obj as THREE.Light).isLight || obj === this.world.sun.target) continue;
+      box.setFromObject(obj);
+      if (box.isEmpty()) { this.lateParts.push(obj); continue; }
+      this.staticParts.push({ obj, region: this.regionOf(box.getCenter(centre).x) });
+    }
+    // bake each region's static plain-colour geometry into a few meshes
+    const regions = new Set(this.staticParts.map(p => p.region));
+    for (const r of regions) {
+      const parts = this.staticParts.filter(p => p.region === r).map(p => p.obj);
+      for (const m of mergeWorld(parts, this.scene)) this.staticParts.push({ obj: m, region: r });
+    }
+    this.renderer.compile(this.scene, this.camera);
+    this.scene.traverse(o => {
+      const mats = (o as THREE.Mesh).material;
+      for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+        const map = (m as THREE.MeshBasicMaterial).map;
+        if (map) this.renderer.initTexture(map);
+      }
+    });
+  }
+
+  private cull() {
+    const pr = this.regionOf(this.player.position.x);
+    for (const s of this.staticParts) s.obj.visible = s.region === pr;
+    const box = new THREE.Box3(), centre = new THREE.Vector3();
+    for (const o of this.lateParts) {
+      box.setFromObject(o);
+      o.visible = box.isEmpty() || this.regionOf(box.getCenter(centre).x) === pr;
+    }
+    for (const c of this.chars.values()) if (this.regionOf(c.position.x) !== pr) c.model.group.visible = false;
+    for (const n of this.npcs) n.model.group.visible = this.regionOf(n.position.x) === pr;
+  }
 
   // ---------------------------------------------------------------- setup
   private registerInteractions() {
@@ -480,6 +531,7 @@ export class Game {
       const off = rel.clone().sub(toPlayer.clone().multiplyScalar(along)).length();
       c.model.group.visible = !(along > 0 && along < 0.95 && off < 0.9 && rel.length() < 4);
     }
+    this.cull();
     this.world.followSun(p.position);
     this.audio.update();
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeModel } from '../core/merge';
 import type { CharacterDef } from './characterData';
 
 /** Anything with a look can use this model: the six friends and NPCs. */
@@ -55,6 +56,7 @@ export class CharacterModel {
     this.buildBody(def);
     this.buildHead(def);
     this.addProp(def);
+    mergeModel(this.group); // fewer draw calls; animated limbs stay separate groups
   }
 
   protected buildBody(def: Look) {
@@ -99,6 +101,7 @@ export class CharacterModel {
     this.browL = box(0.14, 0.035, 0.03, hair); this.browL.position.set(0.12, 0.17, 0.32); this.head.add(this.browL);
     this.browR = box(0.14, 0.035, 0.03, hair); this.browR.position.set(-0.12, 0.17, 0.32); this.head.add(this.browR);
     this.mouth = box(0.16, 0.04, 0.03, 0x5a1f1f); this.mouth.position.set(0, -0.15, 0.31); this.head.add(this.mouth);
+    for (const o of [this.mouth, this.browL, this.browR]) o.userData.dynamic = true; // animated by expressions
   }
 
   protected addProp(def: Look) {

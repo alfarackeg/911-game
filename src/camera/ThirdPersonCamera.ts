@@ -8,6 +8,8 @@ export class ThirdPersonCamera {
   distance = 7;
   sensitivity = 1;
   private focus = new THREE.Vector3();
+  private curPitch = 0.35;
+  private curDist = 7;
   private dialogueTarget: THREE.Vector3 | null = null;
 
   constructor(readonly camera: THREE.PerspectiveCamera) {}
@@ -23,8 +25,12 @@ export class ThirdPersonCamera {
 
     const want = (this.dialogueTarget ?? target).clone().setY(target.y + 1.7);
     this.focus.lerp(want, 1 - Math.exp(-10 * dt));
-    let dist = this.dialogueTarget ? Math.min(this.distance, 5) : this.distance;
-    const pitch = this.dialogueTarget ? 0.18 : this.pitch;
+    // ease into/out of the dialogue framing instead of snapping
+    const k = 1 - Math.exp(-6 * dt);
+    this.curPitch += ((this.dialogueTarget ? 0.18 : this.pitch) - this.curPitch) * (this.dialogueTarget ? k : Math.max(k, 0.25));
+    this.curDist += ((this.dialogueTarget ? Math.min(this.distance, 5) : this.distance) - this.curDist) * k;
+    let dist = this.curDist;
+    const pitch = this.curPitch;
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(this.yaw) * Math.cos(pitch));
     const ray = new THREE.Ray(this.focus, dir), hit = new THREE.Vector3();
     for (const b of blockers) {
@@ -46,5 +52,6 @@ export class ThirdPersonCamera {
 
   snapTo(target: THREE.Vector3) {
     this.focus.copy(target).setY(target.y + 1.7);
+    this.curPitch = this.pitch; this.curDist = this.distance;
   }
 }
