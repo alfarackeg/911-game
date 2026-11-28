@@ -15,6 +15,7 @@ import { WarehouseMission } from '../missions/WarehouseMission';
 import { ferasMission } from '../missions/FerasMission';
 import { diabloMission } from '../missions/DiabloMission';
 import { badMission } from '../missions/BadMission';
+import { mission7at7ot } from '../missions/7at7otMission';
 import type { MissionHost, MissionLike, Objective } from '../missions/Mission';
 import { Minigame } from '../minigames/Minigame';
 import { EPILOGUE } from '../dialogue/epilogue';
@@ -26,7 +27,7 @@ function createMissions(host: MissionHost): MissionLike[] {
   return [new WarehouseMission(host), ...MISSION_FACTORIES.map(f => f(host))];
 }
 /** Filled in as each friend's mission is added (see src/missions). */
-const MISSION_FACTORIES: ((h: MissionHost) => MissionLike)[] = [ferasMission, diabloMission, badMission];
+const MISSION_FACTORIES: ((h: MissionHost) => MissionLike)[] = [ferasMission, diabloMission, badMission, mission7at7ot];
 
 export class Game {
   private renderer: THREE.WebGLRenderer;
@@ -76,7 +77,7 @@ export class Game {
     for (const d of NPC_DEFS) this.npcs.push(new NPC(d, this.scene));
 
     this.registerInteractions();
-    const host: MissionHost = {
+    const host: MissionHost & { dayStarted(): boolean } = {
       scene: this.scene, world: this.world, interaction: this.interaction,
       current: () => this.current, char: id => this.chars.get(id)!, nasr: () => this.chars.get('Nasr')!,
       converse: (s, p) => this.converse(s, p),
@@ -87,6 +88,7 @@ export class Game {
       status: id => this.status[id],
       save: () => this.saveGame(), busy: () => this.dialogue.active || !!Minigame.current,
       hasFlag: f => this.flags.has(f), addFlag: f => { this.flags.add(f); },
+      dayStarted: () => this.prologue.state.stage === 'done',
     };
     this.missions = createMissions(host);
     for (const m of this.missions) this.npcs.push(...m.npcs);
@@ -124,6 +126,7 @@ export class Game {
     const hamdy = this.npcs.find(n => n.def.name === 'hamdy')!;
     this.interaction.add({
       position: () => hamdy.position, radius: 2.6, prompt: () => 'اتكلم مع عم حمدي',
+      enabled: () => !this.missions.some(m => m.owner === this.current && m.claims?.('hamdy')),
       action: async () => {
         await this.converse(kioskTalk(this.current), hamdy.position);
         if (this.current === '7at7ot') { this.status['7at7ot'] = 100; this.ui.toast('البطارية ١٠٠٪… والمكالمة لسه شغالة'); }
@@ -456,6 +459,15 @@ export class Game {
     }
 
     this.cam.update(dt, p.position, this.input, this.world.cameraBlockers);
+    // hide friends standing between the camera and the player (they'd fill the screen)
+    const camPos = this.camera.position, toPlayer = p.position.clone().setY(p.position.y + 1.2).sub(camPos);
+    for (const c of this.chars.values()) {
+      if (c === p) { c.model.group.visible = true; continue; }
+      const rel = c.position.clone().setY(c.position.y + 1.2).sub(camPos);
+      const along = rel.dot(toPlayer) / toPlayer.lengthSq();
+      const off = rel.clone().sub(toPlayer.clone().multiplyScalar(along)).length();
+      c.model.group.visible = !(along > 0 && along < 0.95 && off < 0.9 && rel.length() < 4);
+    }
     this.world.followSun(p.position);
     this.audio.update();
 

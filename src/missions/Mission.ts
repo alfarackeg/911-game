@@ -50,6 +50,8 @@ export interface MissionLike {
   blocksJump?(): boolean;
   /** True while the mission uses the number keys (so they don't switch characters). */
   capturesDigits?(): boolean;
+  /** Mission temporarily takes over a shared interaction (e.g. 'hamdy' at the kiosk). */
+  claims?(what: string): boolean;
 }
 
 export interface RoomTheme { floor: number; wall: number; height?: number; signAr?: string; signEn?: string; signBg?: string }
