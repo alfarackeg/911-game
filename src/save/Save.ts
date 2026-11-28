@@ -1,6 +1,7 @@
 import type { CharacterId } from '../characters/characterData';
 import type { CharacterState } from '../characters/Character';
 import type { PrologueState } from '../missions/Prologue';
+import type { WhState } from '../missions/WarehouseMission';
 
 export interface Settings { sfx: number; music: number; sensitivity: number }
 export const DEFAULT_SETTINGS: Settings = { sfx: 0.8, music: 0.35, sensitivity: 1 };
@@ -13,6 +14,7 @@ export interface SaveData {
   prologue: PrologueState;
   flags: string[];
   talks: Record<string, number>;
+  warehouse?: WhState;
 }
 
 const KEY = 'six-idiots.save.v1';

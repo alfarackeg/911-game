@@ -11,6 +11,7 @@ import { FINALE, INTRO, NPC as NPC_NAMES, PASSERBY_BARKS, doorTalk, friendTalk, 
 import { Interaction } from '../interaction/Interaction';
 import { NPC, NPC_DEFS } from '../npc/NPC';
 import { Prologue } from '../missions/Prologue';
+import { WarehouseMission } from '../missions/WarehouseMission';
 import { UI } from '../ui/UI';
 import { Save, type SaveData, type Settings } from '../save/Save';
 
@@ -40,6 +41,7 @@ export class Game {
   private markers = new Map<CharacterId, THREE.Mesh>();
   private plazaMarker: THREE.Mesh;
   private releasingPointer = false;
+  private warehouse!: WarehouseMission;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -61,6 +63,16 @@ export class Game {
     for (const d of NPC_DEFS) this.npcs.push(new NPC(d, this.scene));
 
     this.registerInteractions();
+    this.warehouse = new WarehouseMission({
+      scene: this.scene, world: this.world, interaction: this.interaction,
+      current: () => this.current, nasr: () => this.chars.get('Nasr')!,
+      converse: (s, p) => this.converse(s, p),
+      toast: (t, sec) => this.ui.toast(t, sec), play: id => this.audio.play(id),
+      snapCamera: yaw => { this.cam.snapTo(this.player.position); this.cam.yaw = yaw; },
+      adjustStatus: (id, d) => { this.status[id] = THREE.MathUtils.clamp(this.status[id] + d, 0, 100); },
+      save: () => this.saveGame(), busy: () => this.dialogue.active, hasFlag: f => this.flags.has(f),
+    });
+    this.npcs.push(...this.warehouse.npcs);
     this.wireUI(canvas);
     this.applySettings();
     addEventListener('resize', () => this.resize());
@@ -102,9 +114,14 @@ export class Game {
     });
     for (const loc of this.world.locations) {
       if (loc.id === 'ahwa' || loc.id === 'kiosk') continue;
+      // Nasr's warehouse opens once the prologue is done (Stage 3)
+      const opens = () => loc.id === 'warehouse' && this.current === 'Nasr' && this.prologue.state.stage === 'done';
       this.interaction.add({
-        position: () => loc.door, radius: 2.2, prompt: () => `${loc.name} (قريبًا)`,
-        action: () => { this.audio.play('door'); this.converse(doorTalk(this.current, loc.id), null); },
+        position: () => loc.door, radius: 2.2, prompt: () => opens() ? `ادخل ${loc.name}` : `${loc.name} (قريبًا)`,
+        action: () => {
+          if (opens()) return this.warehouse.enter();
+          this.audio.play('door'); this.converse(doorTalk(this.current, loc.id), null);
+        },
       });
     }
   }
@@ -157,6 +174,7 @@ export class Game {
     Save.clear();
     this.flags.clear(); this.talks = {};
     this.prologue.state = { stage: 'intro' };
+    this.warehouse.restore(undefined);
     for (const id of CHARACTER_IDS) {
       const [x, z] = CHARACTERS[id].spawn;
       this.chars.get(id)!.setState({ x, y: 0, z, heading: Math.atan2(-x, -z) });
@@ -174,6 +192,7 @@ export class Game {
       const s = data.characters[id];
       if (s) { this.chars.get(id)!.setState(s); this.status[id] = s.status; }
     }
+    this.warehouse.restore(data.warehouse);
     this.start(data.current);
     this.ui.toast('رجعنا تاني 👋');
   }
@@ -262,7 +281,7 @@ export class Game {
     Save.write({
       version: 1, savedAt: Date.now(), current: this.current, characters,
       prologue: { ...this.prologue.state, stage: this.prologue.state.stage === 'finale' ? 'gather' : this.prologue.state.stage },
-      flags: [...this.flags], talks: this.talks,
+      flags: [...this.flags], talks: this.talks, warehouse: this.warehouse.state,
     });
   }
 
@@ -323,7 +342,8 @@ export class Game {
     const running = this.input.isDown('ShiftLeft') || this.input.isDown('ShiftRight');
     const p = this.player;
     const vyBefore = p.velocity.y;
-    p.control(dt, move, running, !talking && this.input.wasPressed('Space'), this.world);
+    const canJump = !talking && !(this.current === 'Nasr' && this.warehouse.isCarrying()); // too heavy to jump
+    p.control(dt, move, running, canJump && this.input.wasPressed('Space'), this.world);
     if (this.wasGrounded && !p.grounded && p.velocity.y > 0) this.audio.play('jump');
     if (!this.wasGrounded && p.grounded && vyBefore < -6) this.audio.play('land');
     this.wasGrounded = p.grounded;
@@ -354,12 +374,17 @@ export class Game {
 
     // Mission
     if (this.prologue.update(this.chars, this.world) && !talking) this.runFinale();
-    this.ui.setObjective(talking ? null : this.prologue.objective());
+    this.warehouse.update(dt);
+    const prologueDone = this.prologue.state.stage === 'done';
+    this.ui.setObjective(talking ? null : prologueDone ? this.warehouse.objective() : this.prologue.objective());
     const gathering = this.prologue.state.stage === 'gather';
     const t = performance.now() / 1000;
-    this.plazaMarker.visible = gathering;
+    const guide = prologueDone ? this.warehouse.target() : null;
+    this.plazaMarker.visible = gathering || !!guide;
     this.plazaMarker.rotation.y = t * 2;
-    this.plazaMarker.position.y = 7 + Math.sin(t * 3) * 0.3;
+    if (guide) this.plazaMarker.position.set(guide.x, 3.4 + Math.sin(t * 3) * 0.2, guide.z);
+    else this.plazaMarker.position.set(0, 7 + Math.sin(t * 3) * 0.3, 0);
+    this.plazaMarker.scale.setScalar(guide ? 0.45 : 1);
     for (const [id, m] of this.markers) {
       const c = this.chars.get(id)!;
       m.visible = gathering && id !== this.current && !this.prologue.present.has(id);

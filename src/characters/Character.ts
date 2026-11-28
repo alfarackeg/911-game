@@ -23,6 +23,8 @@ export class Character {
   private idleTimer = 2 + Math.random() * 4;
   private stepTimer = 0;
   onFootstep?: () => void;
+  /** Movement multiplier, e.g. slowed down while carrying something heavy. */
+  speedMul = 1;
 
   constructor(readonly id: CharacterId, scene: THREE.Scene) {
     const def = CHARACTERS[id];
@@ -34,7 +36,7 @@ export class Character {
 
   /** move: desired world-space direction (length 0..1). */
   control(dt: number, move: THREE.Vector3, run: boolean, jump: boolean, world: World) {
-    const speed = (run ? RUN : WALK) * Math.min(1, move.length());
+    const speed = (run ? RUN : WALK) * this.speedMul * Math.min(1, move.length());
     const target = move.lengthSq() > 0 ? move.clone().normalize().multiplyScalar(speed) : new THREE.Vector3();
     const accel = this.grounded ? 14 : 4;
     this.velocity.x += (target.x - this.velocity.x) * Math.min(1, accel * dt);

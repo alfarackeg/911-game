@@ -6,7 +6,7 @@ import type { Script } from './Dialogue';
 // NOTE: jokes only build on the premises the user gave for each friend.
 // Ablenkeno's cinema incident is NEVER explained (user's call: funnier that way). He also drinks a LOT of Pepsi.
 
-export const NPC = { sayed: 'عم سيد (القهوجي)', hamdy: 'عم حمدي (الكشك)', manager: 'مدير المخزن', passerby: 'واحد معدّي' };
+export const NPC = { sayed: 'عم سيد (القهوجي)', hamdy: 'عم حمدي (الكشك)', manager: 'مدير المخزن', ragab: 'عم رجب (عامل)', passerby: 'واحد معدّي' };
 
 export const INTRO: Script = [
   { speaker: '', text: 'يوم عادي جدًا… في حياة ستة أغبيا.', auto: 1.6 },

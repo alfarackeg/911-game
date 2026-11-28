@@ -267,6 +267,18 @@ export class World {
     this.add(head, x, 4.6, z);
   }
 
+  /** Public: add a solid box (with collision + camera blocking), used by mission interiors. */
+  solid(x: number, z: number, w: number, d: number, h: number, color: number, y = 0) {
+    const m = this.block(x, z, w, d, h, color, y);
+    if (h > 1.5) this.cameraBlockers.push(new THREE.Box3(new THREE.Vector3(x - w / 2, y, z - d / 2), new THREE.Vector3(x + w / 2, y + h, z + d / 2)));
+    return m;
+  }
+
+  /** Public: decoration with no collision. */
+  decor(x: number, z: number, w: number, d: number, h: number, color: number, y = 0) {
+    return this.block(x, z, w, d, h, color, y, false);
+  }
+
   /**
    * Push a circle (radius r) at pos out of solid boxes; return the ground height under it.
    * Boxes whose top is within step height below the feet are treated as floor.

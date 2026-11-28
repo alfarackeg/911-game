@@ -2,7 +2,7 @@
  * Tiny synthesized audio system. Every sound is a named entry in SOUNDS, so a
  * recorded file can replace any of them later without touching game code.
  */
-export type SoundId = 'step' | 'jump' | 'land' | 'interact' | 'blip' | 'ring' | 'success' | 'switch' | 'door';
+export type SoundId = 'step' | 'jump' | 'land' | 'interact' | 'blip' | 'ring' | 'success' | 'switch' | 'door' | 'clank' | 'tape' | 'fail';
 
 type Synth = (a: AudioContext, out: AudioNode, t: number) => void;
 
@@ -33,6 +33,11 @@ const SOUNDS: Record<SoundId, Synth> = {
   success: (a, o, t) => [523, 659, 784, 1046].forEach((f, i) => tone(a, o, t + i * 0.1, f, 0.25, 'triangle', 0.15)),
   switch: (a, o, t) => tone(a, o, t, 300, 0.25, 'sawtooth', 0.06, 900),
   door: (a, o, t) => { noise(a, o, t, 0.25, 0.4, 200); tone(a, o, t, 90, 0.2, 'sine', 0.2); },
+  // metal on metal: two detuned pings + a thud (rack beams, warehouse ambience)
+  clank: (a, o, t) => { tone(a, o, t, 1240, 0.35, 'triangle', 0.1, 1100); tone(a, o, t, 1710, 0.25, 'square', 0.04); noise(a, o, t, 0.08, 0.5, 900); },
+  // tape measure: a fast zip
+  tape: (a, o, t) => { for (let i = 0; i < 8; i++) tone(a, o, t + i * 0.025, 2200 + i * 60, 0.02, 'square', 0.03); },
+  fail: (a, o, t) => { tone(a, o, t, 300, 0.25, 'sawtooth', 0.08, 150); tone(a, o, t + 0.25, 200, 0.4, 'sawtooth', 0.08, 90); },
 };
 
 // A light, bouncy loop in an Arabic-flavoured scale (Hijaz on D) for the street.

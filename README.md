@@ -50,6 +50,7 @@ src/dialogue    RTL subtitle system + all Egyptian Arabic scripts
 src/ui          Menus, HUD, switcher
 src/audio       Named sound effects + music loop (swap any entry for a file later)
 src/save        localStorage save/load + settings
+src/missions    Prologue + WarehouseMission (Nasr's rack install)
 src/minigames   (next stages)
 ```
 
@@ -63,8 +64,9 @@ or published.
 
 - [x] Stage 1: project setup
 - [x] Stage 2: playable prototype + Prologue mission ("get all six to the ahwa")
-- [ ] Stage 3: Nasr's warehouse mission
-- [ ] Stage 4: real character models from reference photos, other five characters' gameplay
+- [x] Stage 3: Nasr's warehouse mission (enter the warehouse as Nasr after the prologue)
+- [x] Stage 4a: chibi models for all six friends, built from their reference photos (`/preview.html?char=Nasr`, `?lineup`)
+- [ ] Stage 4b: the other five friends' locations and gameplay
 - [ ] Stage 5: connected story
 - [ ] Stage 6: polish
 
