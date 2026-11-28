@@ -51,6 +51,8 @@ export interface BrowOpts {
   /** Upper edge then lower edge, for the character's left brow (+x); mirrored for the right. */
   top: [number, number][]; bottom: [number, number][];
   color: string; hair: string[];
+  /** Raises the inner ends at rest: a built-in worried / "really?" look. */
+  innerLift?: number;
 }
 
 export function paintBrows(g: Ctx, st: FaceState, o: BrowOpts, r: () => number) {
@@ -60,7 +62,8 @@ export function paintBrows(g: Ctx, st: FaceState, o: BrowOpts, r: () => number) 
     const inner = Math.min(...o.top.map(p => p[0])), outer = Math.max(...o.top.map(p => p[0]));
     const shift = ([a, b]: [number, number]): [number, number] => {
       const k = 1 - (a - inner) / (outer - inner); // 1 at the inner end
-      return [s * a, b + lift + knit * k];
+      const worry = st.expr === 'annoyed' ? 0 : (o.innerLift ?? 0) * k * k;
+      return [s * a, b + lift + knit * k - worry];
     };
     const pts = [...o.top.map(shift), ...o.bottom.map(shift)];
     g.save(); smooth(g, pts); g.fillStyle = o.color; g.fill(); g.clip();

@@ -41,11 +41,11 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   },
   '7at7ot': {
     id: '7at7ot', role: 'على التليفون مع حبيبته', shirt: 0xe84393, pants: 0x2d3436, skin: 0xc4926b, hair: 0x1b130e,
-    height: 0.96, width: 1.0, prop: 'phone', spawn: [6, 14], reference: '7at7ot-reference',
+    height: 1, width: 1, prop: 'phone', spawn: [6, 14], reference: '7at7ot-reference',
   },
   bad: {
     id: 'bad', role: 'مونتير قاعد في البيت', shirt: 0x2d3436, pants: 0x636e72, skin: 0xc79b74, hair: 0x120d0a,
-    height: 1.0, width: 1.0, prop: 'headphones', spawn: [0, 42], reference: 'bad-reference',
+    height: 1, width: 1, prop: 'headphones', spawn: [0, 42], reference: 'bad-reference',
   },
 };
 
