@@ -103,3 +103,6 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 .msg-bubble .rep { font-size: 14px; font-weight: 700; padding: 3px 0; }
 .msg-bubble .bar { height: 8px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin-top: 6px; }
 .msg-bubble .bar i { display: block; height: 100%; background: #e84393; }
+.movie .screen { font-size: 30px; font-weight: 900; text-align: center; padding: 26px; border-radius: 12px; margin-bottom: 10px; color: #fff; }
+.movie .screen.loud { background: linear-gradient(135deg, #e17055, #d63031); }
+.movie .screen.quiet { background: linear-gradient(135deg, #2d3436, #0b1a2e); }
