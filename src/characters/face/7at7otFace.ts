@@ -1,9 +1,9 @@
-import { TEX_H, TEX_W, ellipse, fx, rng, smooth, strokes, type Ctx, type FaceState } from './FaceCanvas';
+import { TEX_H, TEX_W, ellipse, fx, rng, smooth, type Ctx, type FaceState } from './FaceCanvas';
 import { paintBrows, paintEye, paintMouth } from './parts';
 
 // 7at7ot's face, painted from his photo: round soft face with full cheeks,
 // fair skin, full pouty lips, medium straight brows, slightly sleepy eyes,
-// only a faint mustache shadow and light chin stubble, low taper haircut.
+// clean upper lip (no mustache) with light chin stubble, low taper haircut.
 // Glasses are 3D (gold hexagons).
 
 export const SKIN_7at7ot = '#e2b59a';
@@ -44,11 +44,7 @@ export function paint7at7otStatic(g: Ctx) {
     g.fillStyle = b; g.fillRect(c.x - 260, c.y - 260, 520, 520);
   }
 
-  // faint mustache shadow + light chin/jaw stubble
-  g.save(); smooth(g, [[0, 23.4], [6, 23], [11, 24.4], [13, 27], [9, 26.4], [4, 26.2], [0, 26.4], [-4, 26.2], [-9, 26.4], [-13, 27], [-11, 24.4], [-6, 23]]);
-  g.fillStyle = 'rgba(40,28,22,0.32)'; g.fill(); g.clip();
-  strokes(g, r, 90, [-13, 22, 13, 27], ['rgba(20,14,10,0.5)'], 1.4, 1.2);
-  g.restore();
+  // light chin/jaw stubble (no mustache)
   for (let i = 0; i < 1500; i++) {
     const ax = (r() * 2 - 1) * 46, k = Math.abs(ax);
     const top = 38 - k * 0.45, bottom = 52 - k * 0.3, ay = top + r() * (bottom - top);
