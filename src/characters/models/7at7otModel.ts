@@ -9,14 +9,35 @@ import { buildGlasses } from './glasses';
 // 7at7ot, chibi style, from his photo: round soft face, big gold hexagonal
 // glasses, short dark textured hair with a low taper, full pouty lips.
 // Outfit: dark overshirt with a grey splotch pattern over a black knit tee.
-// And, of course, the phone glued to his ear (he's always talking to her).
+// And, of course, the phone: always mid-call with his girlfriend.
 
 const C = {
   skin: new THREE.Color(SKIN_7at7ot).getHex(), skinShade: 0xcc9a80, ear: 0xe0a68c,
   knit: 0x141416, jeans: 0x23262d, shoe: 0x1c1c1f, sole: 0xe9e7e1, button: 0x8a8a8a, gold: 0xc9a96a,
-  phone: 0x1a1a1d, screen: 0x6fb3ff,
+  phone: 0x1a1a1d, case: 0xb9a6ff,
 };
 const HEAD_SCALE = new THREE.Vector3(1.02, 1.0, 0.98);
+const PHONE_POSE = new THREE.Euler(-0.3, 0, -2.45);
+
+/** Call screen: her contact, a heart, and a call timer that never stops. */
+interface CallScreen { canvas: HTMLCanvasElement; tex: THREE.Texture; seconds: number; shown: number }
+function drawCallScreen(u: CallScreen) {
+  const g = u.canvas.getContext('2d')!, s = Math.floor(u.seconds);
+  u.shown = s;
+  const bg = g.createLinearGradient(0, 0, 0, 512);
+  bg.addColorStop(0, '#3a1f5c'); bg.addColorStop(1, '#14233f');
+  g.fillStyle = bg; g.fillRect(0, 0, 256, 512);
+  g.fillStyle = '#ff5c8a'; g.beginPath(); g.arc(128, 150, 58, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.font = '700 64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('❤', 128, 154);
+  g.direction = 'rtl'; g.font = '800 40px Cairo, sans-serif'; g.fillText('حبيبتي', 128, 252);
+  g.direction = 'ltr';
+  const hh = String(Math.floor(s / 3600)).padStart(2, '0'), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
+  g.font = '700 38px sans-serif'; g.fillStyle = '#9ff0c0'; g.fillText(`${hh}:${mm}:${ss}`, 128, 310);
+  g.fillStyle = '#e74c3c'; g.beginPath(); g.arc(128, 430, 36, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.font = '700 30px sans-serif'; g.fillText('✕', 128, 432);
+  u.tex.needsUpdate = true;
+}
 
 let shirtMat: THREE.Material | null = null;
 function overshirt() {
@@ -98,15 +119,38 @@ export class Model7at7ot extends ChibiModel {
       shape: 'hex', w: 0.23, h: 0.17, frame: C.gold, tint: 0xf2c9d0, opacity: 0.28,
       spread: 0.17, y: -0.02, z: 0.54, wrap: 0.22, templeTo: new THREE.Vector3(0.5, 0.03, 0.02),
     }));
-    // the phone, glued to his ear: a cartoonishly long call needs a cartoonishly big phone
+    // The phone: big, held up beside his head (not hidden against the ear), screen
+    // angled toward the camera showing the never-ending call with her.
     const phone = new THREE.Group(); phone.name = 'phone';
-    phone.add(tmesh(new THREE.BoxGeometry(0.1, 0.2, 0.025), C.phone));
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.18), new THREE.MeshBasicMaterial({ color: C.screen }));
-    screen.position.z = -0.014; screen.rotation.y = Math.PI; phone.add(screen);
-    phone.position.set(-0.03, -0.5, 0.02); phone.rotation.set(0, Math.PI / 2, 0);
+    phone.add(tmesh(new THREE.BoxGeometry(0.14, 0.27, 0.028), C.phone));
+    const caseBack = tmesh(new THREE.BoxGeometry(0.135, 0.265, 0.01), C.case); caseBack.position.z = -0.016; phone.add(caseBack);
+    const bump = tmesh(new THREE.BoxGeometry(0.045, 0.06, 0.012), C.phone); bump.position.set(-0.035, 0.09, -0.024); phone.add(bump);
+    const screenCanvas = document.createElement('canvas'); screenCanvas.width = 256; screenCanvas.height = 512;
+    const screenTex = new THREE.CanvasTexture(screenCanvas); screenTex.colorSpace = THREE.SRGBColorSpace;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.25), new THREE.MeshBasicMaterial({ map: screenTex }));
+    screen.position.z = 0.0145; phone.add(screen);
+    phone.userData = { canvas: screenCanvas, tex: screenTex, seconds: 3 * 3600 + 47 * 60 + 12, shown: -1 };
+    drawCallScreen(phone.userData as CallScreen);
+
+    // place it in the raised hand, but orient it in body space: screen faces forward and out
+    const armQ = new THREE.Quaternion().setFromEuler(PHONE_POSE);
+    const pivot = new THREE.Vector3(-0.38, 1.02, 0);
+    const hand = new THREE.Vector3(0, -0.41, 0).applyQuaternion(armQ).add(pivot);
+    const centre = hand.add(new THREE.Vector3(-0.02, 0.15, 0.05));
+    phone.position.copy(centre.sub(pivot).applyQuaternion(armQ.clone().invert()));
+    const want = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, -0.6, 0.12));
+    phone.quaternion.copy(armQ.clone().invert().multiply(want));
+    phone.scale.setScalar(1.4); // cartoonishly big: you can't miss it
     this.armR.add(phone);
   }
 
-  /** Chibi arms are short: raise the hand up beside the big head so the phone meets his ear. */
-  protected override phoneArmPose(arm: THREE.Group) { arm.rotation.set(-0.12, 0, -2.86); }
+  /** The call timer keeps counting while you play. */
+  override update(dt: number, speed: number, grounded: boolean, vy: number) {
+    super.update(dt, speed, grounded, vy);
+    const u = this.armR.getObjectByName('phone')?.userData as CallScreen | undefined;
+    if (u) { u.seconds += dt; if (Math.floor(u.seconds) !== u.shown) drawCallScreen(u); }
+  }
+
+  /** Hand raised beside his head, phone held out where everyone can see it. */
+  protected override phoneArmPose(arm: THREE.Group) { arm.rotation.copy(PHONE_POSE); }
 }
