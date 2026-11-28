@@ -23,7 +23,7 @@ export class Prologue {
     switch (this.state.stage) {
       case 'gather':
         return {
-          title: `لمّ الستة على قهوة الشلة (${this.present.size}/6)`,
+          title: `لمّ الشلة على القهوة (${this.present.size}/${CHARACTER_IDS.length})`,
           items: CHARACTER_IDS.map(id => ({ label: id, done: this.present.has(id) })),
         };
       case 'done':

@@ -1,4 +1,4 @@
-import { isolateIds } from '../characters/characterData';
+import { displayName, isolateIds } from '../characters/characterData';
 import type { Expression } from '../characters/CharacterModel';
 import type { SoundId } from '../audio/Audio';
 
@@ -54,7 +54,7 @@ export class Dialogue {
 
   private say(line: Line) {
     this.onLine?.(line);
-    this.nameEl.textContent = line.speaker;
+    this.nameEl.textContent = displayName(line.speaker);
     this.nameEl.hidden = !line.speaker;
     this.box.classList.toggle('narration', !line.speaker);
     this.full = isolateIds(line.text);

@@ -26,6 +26,10 @@ export interface MissionHost {
   busy(): boolean;
   hasFlag(f: string): boolean;
   addFlag(f: string): void;
+  /** The day's missions are open (prologue finished). */
+  dayStarted(): boolean;
+  /** The opening chat is over (the prologue gathering has begun). */
+  introDone(): boolean;
 }
 
 export interface Objective { title: string; items: { label: string; done: boolean }[] }
@@ -52,6 +56,8 @@ export interface MissionLike {
   capturesDigits?(): boolean;
   /** Mission temporarily takes over a shared interaction (e.g. 'hamdy' at the kiosk). */
   claims?(what: string): boolean;
+  /** Mission moves the current character itself (riding a vehicle); Game skips walking controls. */
+  controlsPlayer?(): boolean;
 }
 
 export interface RoomTheme { floor: number; wall: number; height?: number; signAr?: string; signEn?: string; signBg?: string }

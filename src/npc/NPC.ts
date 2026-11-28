@@ -72,6 +72,9 @@ const look = (i: number, extra: Partial<Look> = {}): Look => ({
 export const NPC_DEFS: NPCDef[] = [
   { name: 'sayed', look: look(0, { shirt: 0xffffff, pants: 0x2c3e50, width: 1.25, npc: { seed: 21, hairStyle: 'grey', mustache: true } }), position: [0, -4.6], talkable: true },
   { name: 'hamdy', look: look(1, { shirt: 0x7f8c8d, npc: { seed: 22, hairStyle: 'bald', beard: true, glasses: true } }), position: [-14, 15.8], talkable: true },
+  { name: 'aleppo', look: look(6, { shirt: 0xffffff, pants: 0x2d3436, width: 1.2, npc: { seed: 41, hairStyle: 'short', mustache: true } }), position: [52.6, 5.4], talkable: true },
+  { name: 'tata', look: look(7, { shirt: 0xe17055, npc: { seed: 42, hairStyle: 'curly' } }), position: [-47.4, 5.4], talkable: true },
+  { name: 'dukhan', look: look(8, { shirt: 0x6c5ce7, npc: { seed: 43, hairStyle: 'short', beard: true } }), position: [16.6, 14.2], talkable: true },
   { name: 'passerby', look: look(2), position: [-16, -16], route: [[-16, -16], [16, -16], [16, 16], [-16, 16]], barks: [] },
   { name: 'passerby', look: look(3), position: [10, -24], route: [[10, -24], [-40, -24], [-40, -18]], barks: [] },
   { name: 'passerby', look: look(4), position: [24, 30], route: [[24, 30], [24, -10], [29, -10]], barks: [] },

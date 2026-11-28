@@ -107,7 +107,7 @@ export class FerasModel extends ChibiModel {
       const flap = camoMesh(new THREE.BoxGeometry(0.14, 0.045, 0.035)); flap.position.set(s * 0.13, 0.94, 0.232); flap.rotation.y = s * 0.28; this.body.add(flap);
       const btn = tmesh(new THREE.SphereGeometry(0.012, 6, 4), C.button); btn.position.set(s * 0.13, 0.93, 0.252); this.body.add(btn);
     }
-    const tape = nameTape('Feras'); tape.position.set(-0.13, 0.985, 0.232); tape.rotation.y = -0.28; this.body.add(tape);
+    const tape = nameTape('فراس'); tape.position.set(-0.13, 0.985, 0.232); tape.rotation.y = -0.28; this.body.add(tape);
     const placket = tmesh(new THREE.BoxGeometry(0.02, 0.4, 0.02), 0x8f7451); placket.position.set(0, 0.84, 0.215); this.body.add(placket);
 
     // Arms: long camo sleeves with buttoned cuffs

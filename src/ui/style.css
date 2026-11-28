@@ -107,3 +107,6 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 .movie .screen.loud { background: linear-gradient(135deg, #e17055, #d63031); }
 .movie .screen.quiet { background: linear-gradient(135deg, #2d3436, #0b1a2e); }
 #fps { position: fixed; right: 12px; bottom: 10px; z-index: 9; background: #000a; color: #7CFC9A; font: 700 14px ui-monospace, monospace; padding: 3px 8px; border-radius: 6px; direction: ltr; }
+.dance .lane { position: relative; height: 70px; background: #1d1b2f; border-radius: 12px; overflow: hidden; margin: 10px 0; }
+.dance .hitline { position: absolute; left: 8%; top: 0; bottom: 0; width: 4px; background: #fbc531; }
+.dance .note { position: absolute; top: 12px; font-size: 38px; transform: translateX(-50%); }

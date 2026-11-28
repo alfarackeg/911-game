@@ -48,6 +48,8 @@ export class CharacterModel {
   private interactT = 0;
   protected talkT = 0;
   private holdsPhone = false;
+  /** Special full-body poses set by missions. */
+  pose: 'none' | 'ride' | 'dance' | 'wave' = 'none';
 
   constructor(def: Look) {
     this.holdsPhone = def.prop === 'phone';
@@ -179,6 +181,14 @@ export class CharacterModel {
       armL = armR = -1.4 * Math.sin((this.interactT / 0.5) * Math.PI);
     }
 
+    if (this.pose === 'ride') { legL = legR = -1.35; armL = armR = -1.1; bob = 0; }
+    if (this.pose === 'dance') {
+      const d = this.t * 9;
+      legL = Math.sin(d) * 0.6; legR = -Math.sin(d) * 0.6; armL = -2.6 + Math.sin(d * 0.5) * 0.8; armR = -2.6 - Math.sin(d * 0.5) * 0.8;
+      bob = Math.abs(Math.sin(d)) * 0.12;
+      this.group.rotation.z = Math.sin(d * 0.5) * 0.12;
+    } else this.group.rotation.z = 0;
+    if (this.pose === 'wave') { armR = -2.9 + Math.sin(this.t * 14) * 0.35; }
     this.legL.rotation.x = legL; this.legR.rotation.x = legR;
     this.armL.rotation.x = armL; this.armL.rotation.z = 0.08;
     if (this.holdsPhone) this.phoneArmPose(this.armR); // phone glued to ear, always

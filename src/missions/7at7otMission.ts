@@ -31,7 +31,7 @@ export class Mission7at7ot implements MissionLike {
   private order: number[] = [];
   private repliedAt = -1e9;
 
-  constructor(private host: MissionHost & { dayStarted(): boolean }) {
+  constructor(private host: MissionHost) {
     this.bubble = document.createElement('div');
     this.bubble.className = 'msg-bubble'; this.bubble.dir = 'rtl'; this.bubble.hidden = true;
     document.body.append(this.bubble);
@@ -142,7 +142,7 @@ export class Mission7at7ot implements MissionLike {
       } else if (Math.ceil(this.msgT * 4) !== before) this.renderMsg();
     } else if ((this.nextMsg -= dt) <= 0) this.pickMsg();
     const battery = this.host.status('7at7ot');
-    if (battery < 8 && Math.random() < dt * 0.1) this.host.toast('🪫 البطارية بتموت… الشاحن عند عم حمدي', 2);
+    if (battery < 8 && Math.random() < dt * 0.1) this.host.toast('🪫 البطارية بتموت… الشاحن عند عم طارق', 2);
   }
 
   target() {
@@ -169,4 +169,4 @@ export class Mission7at7ot implements MissionLike {
   }
 }
 
-export const mission7at7ot = (h: MissionHost) => new Mission7at7ot(h as MissionHost & { dayStarted(): boolean });
+export const mission7at7ot = (h: MissionHost) => new Mission7at7ot(h);

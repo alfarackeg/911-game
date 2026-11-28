@@ -6,7 +6,7 @@ import { NPC } from './scripts';
 export const EPILOGUE = (f: Set<string>): Script => [
   { speaker: '', text: 'آخر اليوم. الستة على نفس القهوة تاني. أشكالهم كأنهم راجعين من حرب.', auto: 2.2 },
   { speaker: NPC.sayed, text: 'تشربوا إيه؟' },
-  { speaker: 'Nasr', text: 'أي حاجة يا عم سيد. بس مش عايز أسمع كلمة "سنتي" تاني النهارده.', expression: 'annoyed' },
+  { speaker: 'Nasr', text: 'أي حاجة يا أبو ملك. بس مش عايز أسمع كلمة "سنتي" تاني النهارده.', expression: 'annoyed' },
   ...(f.has('wh_faked') ? [{ speaker: 'Nasr', text: 'المدير قعد يشكر في فرق ماحصلش أصلًا. أنا عبقري.', expression: 'happy' as const }] : []),
   ...(f.has('feras_sent')
     ? [{ speaker: 'Feras', text: 'على فكرة أنا بعتلكم tamam الصبح.' }, { speaker: 'Nasr', text: 'وصلت الساعة ٤ العصر يا Feras. إحنا كنا خلاص نسينا سألنا على إيه.' }]
@@ -26,7 +26,7 @@ export const EPILOGUE = (f: Set<string>): Script => [
   { speaker: 'bad', text: 'طب عملت إيه المرة دي؟' },
   { speaker: 'Ablenkeno', text: '…', expression: 'annoyed', auto: 1.4 },
   { speaker: 'Ablenkeno', text: 'ماتفتحوش الموضوع ده.' },
-  { speaker: '', text: '(صمت محرج طويل. حتى عم سيد بطّل يمسح الترابيزة.)', auto: 2.2 },
+  { speaker: '', text: '(صمت محرج طويل. حتى أبو ملك بطّل يمسح الترابيزة.)', auto: 2.2 },
   { speaker: NPC.sayed, text: 'الحساب يا شباب.' },
   { speaker: 'Nasr', text: 'مين اللي هيدفع؟' },
   { speaker: '', text: '(الستة بيبصوا لبعض… وبعدين كلهم بيبصوا لـ Ablenkeno.)', auto: 2 },

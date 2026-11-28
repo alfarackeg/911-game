@@ -2,7 +2,8 @@ import * as THREE from 'three';
 
 export interface Collider { minX: number; maxX: number; minZ: number; maxZ: number; top: number }
 
-export type LocationId = 'ahwa' | 'warehouse' | 'base' | 'university' | 'cinema' | 'badHome' | 'kiosk';
+export type LocationId = 'ahwa' | 'warehouse' | 'base' | 'university' | 'cinema' | 'badHome' | 'kiosk'
+  | 'pitch' | 'abbasiHome' | 'amrHome' | 'moamenHome' | 'pharmacy' | 'aleppo' | 'tata' | 'dukhan' | 'microbus' | 'tanta';
 
 export interface Location {
   id: LocationId;
@@ -67,7 +68,10 @@ export class World {
   readonly plaza = new THREE.Vector3(0, 0, 0);
   readonly plazaRadius = 9;
   readonly sun: THREE.DirectionalLight;
-  readonly bounds = 62;
+  readonly bounds = 62;      // north/south edge
+  readonly boundsX = 110;    // east/west edge (west: the pitch, east: التجمع and the road to Tanta)
+  /** Battery-swap stations for Abdo's electric motorbike. */
+  readonly swapStations: THREE.Vector3[] = [];
   /** Boxes the camera can't pass through (built from colliders + overhead decor). */
   readonly cameraBlockers: THREE.Box3[] = [];
 
@@ -110,7 +114,7 @@ export class World {
 
   private build() {
     // Ground, roads, sidewalks
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), lambert(0xd8c49a));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 160), lambert(0xd8c49a));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; this.scene.add(ground);
     const road = (x: number, z: number, w: number, d: number) => {
       const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lambert(0x4a4a4f));
@@ -122,7 +126,7 @@ export class World {
         dash.rotation.x = -Math.PI / 2; dash.position.set(long ? x + i : x, 0.02, long ? z : z + i); this.scene.add(dash);
       }
     };
-    road(0, -22, 110, 6); road(0, 22, 110, 6); road(-22, 0, 6, 110); road(22, 0, 6, 110);
+    road(0, -22, 224, 6); road(0, 22, 224, 6); road(-22, 0, 6, 110); road(22, 0, 6, 110);
     road(0, -40, 6, 30); road(0, 40, 6, 30);
 
     // Central plaza: the ahwa where all six meet
@@ -135,12 +139,12 @@ export class World {
     this.building('base', 'المعسكر', 'BASE (fictional)', 40, -42, 16, 12, 6, 0x7d8b5a, '#3d4a26', 'south');
     this.building('university', 'الجامعة', 'UNIVERSITY', -40, 42, 18, 14, 10, 0xe8d8b0, '#8e2b2b', 'north');
     this.building('cinema', 'سينما', 'CINEMA', 40, 42, 16, 14, 9, 0x6c3483, '#f1c40f', 'north');
-    this.building('badHome', 'بيت bad', "bad's HOME", 0, 52, 12, 8, 14, 0xd4a373, '#5d4037', 'north');
+    this.building('badHome', 'بيت باد', 'HOME', 0, 52, 12, 8, 14, 0xd4a373, '#5d4037', 'north');
     this.warehouseExtras(); this.baseExtras(); this.universityExtras(); this.cinemaExtras();
 
     // Residential houses
     const houseColors = [0xf6d6ad, 0xe8a87c, 0xd5e1df, 0xf2e3c6, 0xc8b6a6, 0xe6c79c];
-    const spots: [number, number][] = [[-12, -34], [12, -34], [-34, -10], [-34, 10], [34, -10], [34, 10], [-12, 34], [12, 34], [-50, 0], [50, 0]];
+    const spots: [number, number][] = [[-12, -34], [12, -34], [-34, -10], [-34, 10], [34, -10], [34, 10], [-12, 34], [12, 34], [64, -40], [-60, 48]];
     spots.forEach(([x, z], i) => {
       const h = 5 + (i % 3) * 3;
       this.block(x, z, 7, 7, h, houseColors[i % houseColors.length]);
@@ -158,14 +162,15 @@ export class World {
     });
 
     this.buildKiosk();
+    this.buildNewPlaces();
     for (const [x, z] of [[-26, -26], [26, 26], [-26, 26], [26, -26], [-8, -26], [8, 26], [-26, 8], [26, -8]]) this.palm(x, z);
     for (const [x, z, r] of [[-15, -19, 0], [17, 19, 0], [19, -14, Math.PI / 2], [-19, 14, Math.PI / 2]]) this.car(x, z, r, [0xe74c3c, 0xf1c40f, 0x3498db, 0xecf0f1][Math.abs(x) % 4]);
-    for (let i = -48; i <= 48; i += 16) for (const s of [-1, 1]) this.lamp(i, s * 26);
+    for (let i = -96; i <= 96; i += 16) for (const s of [-1, 1]) this.lamp(i, s * 26);
 
     // invisible world edges
-    const B = this.bounds;
-    this.colliders.push({ minX: -B - 5, maxX: -B, minZ: -B, maxZ: B, top: 99 }, { minX: B, maxX: B + 5, minZ: -B, maxZ: B, top: 99 },
-      { minX: -B, maxX: B, minZ: -B - 5, maxZ: -B, top: 99 }, { minX: -B, maxX: B, minZ: B, maxZ: B + 5, top: 99 });
+    const B = this.bounds, BX = this.boundsX;
+    this.colliders.push({ minX: -BX - 5, maxX: -BX, minZ: -B, maxZ: B, top: 99 }, { minX: BX, maxX: BX + 5, minZ: -B, maxZ: B, top: 99 },
+      { minX: -BX, maxX: BX, minZ: -B - 5, maxZ: -B, top: 99 }, { minX: -BX, maxX: BX, minZ: B, maxZ: B + 5, top: 99 });
   }
 
   private building(id: LocationId, ar: string, en: string, x: number, z: number, w: number, d: number, h: number,
@@ -180,6 +185,75 @@ export class World {
     sign.rotation.y = s > 0 ? 0 : Math.PI;
     this.add(sign, x, Math.min(h - 1.2, 5), frontZ + s * 0.06);
     this.locations.push({ id, name: ar, door: new THREE.Vector3(x, 0, frontZ + s * 1.5) });
+  }
+
+  /** Places for the five newer friends + restaurants and the vape shop. */
+  private buildNewPlaces() {
+    // --- west: Abbasi's world --------------------------------------------
+    // 11-a-side pitch (x -95..-75, z -17..17) with goals at both ends
+    const turf = new THREE.Mesh(new THREE.PlaneGeometry(22, 36), lambert(0x3aa655));
+    turf.rotation.x = -Math.PI / 2; turf.position.set(-85, 0.02, 0); turf.receiveShadow = true; this.scene.add(turf);
+    const line = (x: number, z: number, w: number, d: number) => {
+      const l = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      l.rotation.x = -Math.PI / 2; l.position.set(x, 0.03, z); this.scene.add(l);
+    };
+    line(-85, 0, 20, 0.15); line(-95, 0, 0.15, 34); line(-75, 0, 0.15, 34); line(-85, 17, 20, 0.15); line(-85, -17, 20, 0.15);
+    const circle = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.05, 32), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    circle.rotation.x = -Math.PI / 2; circle.position.set(-85, 0.03, 0); this.scene.add(circle);
+    for (const gz of [-17, 17]) {
+      const g = Math.sign(gz);
+      for (const gx of [-88, -82]) this.block(gx, gz + g * 0.4, 0.15, 0.15, 2.2, 0xffffff);
+      this.block(-85, gz + g * 0.4, 6.15, 0.15, 0.15, 0xffffff, 2.2, false);
+      this.block(-85, gz + g * 1.6, 6, 0.08, 2.2, 0xdddddd, 0, false); // net
+    }
+    for (const [x, z, w, d] of [[-85, -19.2, 24, 0.15], [-85, 19.2, 24, 0.15], [-97.2, 0, 0.15, 38.6], [-72.8, -11, 0.15, 16.6], [-72.8, 11, 0.15, 16.6]] as const)
+      this.block(x, z, w, d, 3, 0x7f8c8d);
+    const pitchSign = makeSign('الملعب', 'PITCH · 11 & 5-a-side', '#27ae60', '#fff', 4.4, 1.4);
+    pitchSign.rotation.y = -Math.PI / 2; this.add(pitchSign, -72.6, 3.6, 0);
+    this.locations.push({ id: 'pitch', name: 'الملعب', door: new THREE.Vector3(-71, 0, 0) });
+    // the small 5-a-side cage next to it
+    const cage = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), lambert(0x2ecc71));
+    cage.rotation.x = -Math.PI / 2; cage.position.set(-86, 0.02, 36); cage.receiveShadow = true; this.scene.add(cage);
+    for (const [x, z, w, d] of [[-86, 32, 12, 0.1], [-86, 40, 12, 0.1], [-92, 36, 0.1, 8], [-80, 36, 0.1, 8]] as const) this.block(x, z, w, d, 2.6, 0x95a5a6);
+    this.building('abbasiHome', 'بيت عباسي', 'ABBASI', -72, -46, 10, 8, 7, 0xc8b6a6, '#27ae60', 'south');
+
+    // --- east: التجمع, Abdo's pharmacy, Amr's place, the road to Tanta -----
+    const gate = makeSign('التجمع', 'NEW CAIRO', '#2c3e50', '#fff', 6, 1.6);
+    gate.rotation.y = -Math.PI / 2; this.add(gate, 62, 6, -22);
+    for (const gz of [-25.6, -18.4]) this.block(62, gz, 0.4, 0.4, 6.4, 0x2c3e50);
+    this.building('pharmacy', 'أجزخانة', 'PHARMACY', 84, -12, 10, 8, 6, 0xecf0f1, '#16a085', 'south');
+    this.building('amrHome', 'بيت عمرو خالد', 'BEHIND THE INJURY', 66, 52, 10, 8, 8, 0xdff9fb, '#00a8ff', 'north');
+    for (const [x, z] of [[76, 30], [-6, -30], [-60, 30]] as const) {
+      this.block(x, z, 1.6, 1.2, 2.2, 0x2f3640);
+      const scr = makeSign('⚡ تبديل بطاريات', 'SWAP', '#e84118', '#fff', 1.4, 0.7);
+      this.add(scr, x, 1.7, z + 0.62);
+      this.swapStations.push(new THREE.Vector3(x, 0, z + 1.8));
+    }
+    // Tanta road: microbus stop at the far east end, and the stop near the ahwa
+    this.block(98, 17.5, 4, 1.4, 0.2, 0x2f3640, 2.4, false);
+    for (const dx of [-1.8, 1.8]) this.block(98 + dx, 17.5, 0.15, 0.15, 2.4, 0x2f3640);
+    const tanta = makeSign('طنطا ←  موقف الميكروباص', 'TANTA', '#e1b12c', '#1d1b2f', 4, 1.1);
+    tanta.rotation.y = -Math.PI / 2; this.add(tanta, 96, 2.8, 15.6);
+    this.locations.push({ id: 'tanta', name: 'موقف طنطا', door: new THREE.Vector3(96, 0, 17) });
+    this.block(-5, 17.5, 4, 1.4, 0.2, 0x2f3640, 2.4, false);
+    for (const dx of [-1.8, 1.8]) this.block(-5 + dx, 17.5, 0.15, 0.15, 2.4, 0x2f3640);
+    const stop = makeSign('موقف الميكروباص', 'MICROBUS', '#e1b12c', '#1d1b2f', 3, 0.9);
+    this.add(stop, -5, 2.9, 18.25);
+    this.locations.push({ id: 'microbus', name: 'موقف الميكروباص', door: new THREE.Vector3(-5, 0, 19) });
+
+    // --- Moamen's house (next to bad's: that's where the tutoring happens) -
+    this.building('moamenHome', 'بيت مؤمن (وزعتر)', 'MOAMEN & ZAATAR', -22, 54, 10, 8, 9, 0xf6e58d, '#9c88ff', 'north');
+
+    // --- food and the vape shop ---------------------------------------------
+    this.building('aleppo', 'حلب الشهباء', 'HALAB EL SHAHBAA', 50, 0, 10, 8, 6, 0xf5e6ca, '#b33939', 'south');
+    this.building('tata', 'طأطأ', "TA'TA'", -50, 0, 10, 8, 6, 0xffeaa7, '#e17055', 'south');
+    this.block(14, 11.5, 4, 3, 2.8, 0x2d3436);
+    this.block(14, 11.5, 4.6, 3.6, 0.25, 0x6c5ce7, 2.8, false);
+    const dukhan = makeSign('دخان', 'SMOKE · VAPE', '#6c5ce7', '#fff', 3, 0.9);
+    this.add(dukhan, 14, 2.3, 13.06);
+    this.locations.push({ id: 'dukhan', name: 'دخان', door: new THREE.Vector3(14, 0, 14.6) });
+    // a bench outside, where 7at7ot spends his life
+    this.block(11, 15.6, 2, 0.6, 0.45, 0x8d6e63);
   }
 
   private buildAhwa() {

@@ -1,9 +1,12 @@
-import { CHARACTERS, CHARACTER_IDS, isolateIds, type CharacterId } from '../characters/characterData';
+import { CHARACTERS, CHARACTER_IDS, NAMES, isolateIds, type CharacterId } from '../characters/characterData';
 import { STATUS } from '../characters/status';
 import type { Settings } from '../save/Save';
 
 export type Screen = 'menu' | 'pause' | 'settings' | 'help' | 'switcher' | null;
 export type UIAction = 'continue' | 'new' | 'resume' | 'switch' | 'save' | 'load' | 'menu';
+
+/** Quick-switch keys shown on the switcher cards (1-9, 0, -). */
+export const SWITCH_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'];
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -33,7 +36,7 @@ export class UI {
       const b = document.createElement('button');
       b.className = 'char-card'; b.dataset.id = id;
       b.innerHTML = `<span class="swatch" style="background:#${def.shirt.toString(16).padStart(6, '0')}"></span>
-        <span class="cid">${id}</span><span class="crole">${def.role}</span><span class="num">${i + 1}</span>`;
+        <span class="cid">${NAMES[id]}</span><span class="crole">${def.role}</span><span class="num">${SWITCH_KEYS[i] ?? ''}</span>`;
       b.onclick = e => { e.stopPropagation(); this.onSwitch?.(id); };
       cards.append(b);
     });
@@ -61,7 +64,7 @@ export class UI {
   setClickHint(on: boolean) { $('click-hint').hidden = !on; }
 
   setCharacter(id: CharacterId) {
-    $('who-name').textContent = id;
+    $('who-name').textContent = NAMES[id];
     $('who-role').textContent = CHARACTERS[id].role;
     $('status-label').textContent = STATUS[id].label;
     $('status-fill').style.background = STATUS[id].color;
@@ -83,7 +86,7 @@ export class UI {
     if (!o) return;
     $('obj-title').textContent = isolateIds(o.title);
     const ul = $('obj-items');
-    const html = o.items.map(i => `<li class="${i.done ? 'done' : ''}" dir="auto">${i.label}</li>`).join('');
+    const html = o.items.map(i => `<li class="${i.done ? 'done' : ''}" dir="auto">${isolateIds(i.label)}</li>`).join('');
     if (this.lastObjective !== html) { ul.innerHTML = html; this.lastObjective = html; }
   }
 
