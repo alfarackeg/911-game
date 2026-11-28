@@ -45,7 +45,9 @@ const scenes = cells.map((c, i) => {
   if (c.hat && model instanceof NasrModel) model.wearHardHat(true);
   scene.add(model.group);
   const cam = new THREE.PerspectiveCamera(c.close ? 22 : 32, 1, 0.1, 50);
-  if (c.close) { cam.position.set(0, 2.3, 4.4); cam.lookAt(0, 2.18, 0); } else { cam.position.set(0, 1.5, 5.2); cam.lookAt(0, 1.15, 0); }
+  if (c.close) { cam.position.set(0, 1.72, 3.7); cam.lookAt(0, 1.66, 0); } else { cam.position.set(0, 1.4, 5.4); cam.lookAt(0, 1.08, 0); }
+  const head = (model as unknown as { head: THREE.Group }).head;
+  if (new URLSearchParams(location.search).has('noblink')) head.userData.blinkIn = 1e9;
   const el = document.createElement('div'); el.className = 'cell';
   el.style.left = `${(i % 4) * CELL}px`; el.style.top = `${Math.floor(i / 4) * CELL}px`;
   el.innerHTML = `<span>${c.label}</span>`; wrap.append(el);

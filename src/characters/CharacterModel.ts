@@ -39,9 +39,9 @@ export class CharacterModel {
   /** How far the mouth opens while talking. */
   protected talkAmp = 2.5;
   private phase = Math.random() * 10;
-  private t = Math.random() * 10;
+  protected t = Math.random() * 10;
   private interactT = 0;
-  private talkT = 0;
+  protected talkT = 0;
   private holdsPhone = false;
 
   constructor(def: Look) {
