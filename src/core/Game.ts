@@ -97,6 +97,7 @@ export class Game {
       action: async () => {
         await this.converse(kioskTalk(this.current), hamdy.position);
         if (this.current === '7at7ot') { this.status['7at7ot'] = 100; this.ui.toast('البطارية ١٠٠٪… والمكالمة لسه شغالة'); }
+        if (this.current === 'Ablenkeno') { this.status.Ablenkeno = 100; this.ui.toast('البيبسي ١٠٠٪ 🥤'); }
       },
     });
     for (const loc of this.world.locations) {

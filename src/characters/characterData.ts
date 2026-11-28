@@ -33,11 +33,11 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   },
   Diablo: {
     id: 'Diablo', role: 'طالب في الجامعة', shirt: 0xc0392b, pants: 0x2c3e50, skin: 0xc99a72, hair: 0x15100c,
-    height: 0.98, width: 0.95, prop: 'backpack', spawn: [-34, 30], reference: 'diablo-reference',
+    height: 1, width: 1, prop: 'backpack', spawn: [-34, 30], reference: 'diablo-reference',
   },
   Ablenkeno: {
-    id: 'Ablenkeno', role: 'رايح السينما', shirt: 0x8e44ad, pants: 0x1f2a36, skin: 0xbf8b63, hair: 0x231811,
-    height: 1.02, width: 1.0, prop: 'popcorn', spawn: [34, 30], reference: 'ablenkeno-reference',
+    id: 'Ablenkeno', role: 'رايح السينما ومعاه بيبسي', shirt: 0x8e44ad, pants: 0x1f2a36, skin: 0xbf8b63, hair: 0x231811,
+    height: 1, width: 1, prop: 'popcorn', spawn: [34, 30], reference: 'ablenkeno-reference',
   },
   '7at7ot': {
     id: '7at7ot', role: 'على التليفون مع حبيبته', shirt: 0xe84393, pants: 0x2d3436, skin: 0xc4926b, hair: 0x1b130e,

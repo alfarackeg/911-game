@@ -6,6 +6,7 @@ import { CharacterModel, type Expression } from './characters/CharacterModel';
 import { NasrModel } from './characters/models/NasrModel';
 import { FerasModel } from './characters/models/FerasModel';
 import { DiabloModel } from './characters/models/DiabloModel';
+import { AblenkenoModel } from './characters/models/AblenkenoModel';
 
 // Dev-only turnaround sheet for reviewing a character design. Not part of the game build.
 const W = 1200, H = 900, CELL = 300;
@@ -18,7 +19,7 @@ renderer.shadowMap.enabled = true;
 
 // ?char=Feras etc. picks whose sheet to show
 const id = (new URLSearchParams(location.search).get('char') ?? 'Nasr') as CharacterId;
-const MODELS: Partial<Record<CharacterId, new (d: typeof CHARACTERS.Nasr) => CharacterModel>> = { Nasr: NasrModel, Feras: FerasModel, Diablo: DiabloModel };
+const MODELS: Partial<Record<CharacterId, new (d: typeof CHARACTERS.Nasr) => CharacterModel>> = { Nasr: NasrModel, Feras: FerasModel, Diablo: DiabloModel, Ablenkeno: AblenkenoModel };
 const Model = MODELS[id] ?? CharacterModel;
 const def = { ...CHARACTERS[id], width: 1, height: 1 };
 document.querySelector('h1')!.firstChild!.textContent = id + ' ';
@@ -39,6 +40,8 @@ const cells: Cell[] = [
 ];
 
 const wrap = document.getElementById('wrap')!;
+if (new URLSearchParams(location.search).has('lineup')) lineup();
+
 const scenes = cells.map((c, i) => {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(i >= 4 && i < 8 ? 0xf3e6d0 : 0xdff0f7);
@@ -52,8 +55,9 @@ const scenes = cells.map((c, i) => {
   if (c.hat && model instanceof NasrModel) model.wearHardHat(true);
   scene.add(model.group);
   const cam = new THREE.PerspectiveCamera(c.close ? 22 : 32, 1, 0.1, 50);
-  if (c.close) { cam.position.set(0, 1.72, 3.7); cam.lookAt(0, 1.66, 0); } else { cam.position.set(0, 1.4, 5.4); cam.lookAt(0, 1.08, 0); }
   const head = (model as unknown as { head: THREE.Group }).head;
+  const hy = head.position.y + 0.08; // frame each character's own head height
+  if (c.close) { cam.position.set(0, hy + 0.06, 3.7); cam.lookAt(0, hy, 0); } else { cam.position.set(0, 1.6, 6.6); cam.lookAt(0, 1.22, 0); }
   if (new URLSearchParams(location.search).has('noblink')) head.userData.blinkIn = 1e9;
   const el = document.createElement('div'); el.className = 'cell';
   el.style.left = `${(i % 4) * CELL}px`; el.style.top = `${Math.floor(i / 4) * CELL}px`;
@@ -71,3 +75,32 @@ renderer.setAnimationLoop(now => {
     renderer.render(scene, cam);
   });
 });
+
+/** ?lineup: everyone side by side to compare heights and silhouettes. */
+function lineup() {
+  const ids = (Object.keys(MODELS) as CharacterId[]);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xdff0f7);
+  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x9a8a70, 1.7));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 4, 4); scene.add(sun);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 6), new THREE.MeshLambertMaterial({ color: 0xd8c49a }));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const models = ids.map((cid, i) => {
+    const m = new MODELS[cid]!({ ...CHARACTERS[cid], width: 1, height: 1 });
+    m.group.position.x = (i - (ids.length - 1) / 2) * 1.35; m.group.rotation.y = 0.25; scene.add(m.group);
+    const label = document.createElement('div'); label.className = 'cell';
+    label.style.cssText = `left:${(i + 0.5) * (W / ids.length) - 150}px;top:${H - 60}px;height:40px;border:none`;
+    label.innerHTML = `<span>${cid}</span>`; wrap.append(label);
+    (m as unknown as { head: THREE.Group }).head.userData.blinkIn = 1e9;
+    return m;
+  });
+  for (let y = 0.5; y <= 2.5; y += 0.5) {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(12, 0.006, 0.006), new THREE.MeshBasicMaterial({ color: 0x9bb3c4 }));
+    line.position.set(0, y, -0.6); scene.add(line);
+  }
+  const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 50); cam.position.set(0, 1.4, 9.5); cam.lookAt(0, 1.2, 0);
+  renderer.setAnimationLoop(() => {
+    models.forEach(m => m.update(0.016, 0, true, 0));
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.render(scene, cam);
+  });
+  throw new Error('lineup'); // stop the sheet setup below
+}

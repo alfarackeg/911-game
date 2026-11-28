@@ -4,7 +4,7 @@ import type { Script } from './Dialogue';
 
 // All dialogue is Egyptian Arabic. Speakers use the exact character IDs.
 // NOTE: jokes only build on the premises the user gave for each friend.
-// Ablenkeno's cinema incident is only HINTED at until the user tells us what really happened.
+// Ablenkeno's cinema incident is NEVER explained (user's call: funnier that way). He also drinks a LOT of Pepsi.
 
 export const NPC = { sayed: 'عم سيد (القهوجي)', hamdy: 'عم حمدي (الكشك)', manager: 'مدير المخزن', passerby: 'واحد معدّي' };
 
@@ -17,7 +17,8 @@ export const INTRO: Script = [
   { speaker: 'Feras', text: 'تـ… تم… تمام. (الكلمة دي خدت مني تلات دقايق على الزراير)' },
   { speaker: '7at7ot', text: 'ثانية بس، بكلمها وجاي.' },
   { speaker: 'Nasr', text: 'إنت بتقول "ثانية بس" من سنة ٢٠١٩.' },
-  { speaker: 'Ablenkeno', text: 'أنا رايح السينما الأول وراجع على طول.', expression: 'happy' },
+  { speaker: 'Ablenkeno', text: 'أنا رايح السينما الأول، وهعدّي على الكشك آخد بيبسي، وراجع على طول.', expression: 'happy' },
+  { speaker: 'Nasr', text: 'بيبسي تاني؟ ده إنت دمك بقى فوّار.' },
   { speaker: 'bad', text: 'السينما؟ تاني؟ بعد اللي حصل؟' },
   { speaker: 'Ablenkeno', text: '…ماتفتحش الموضوع ده.', expression: 'annoyed' },
   { speaker: '', text: 'محدش فيهم كان يعرف إن اليوم ده هيبقى أطول يوم في حياتهم.' },
@@ -81,6 +82,11 @@ export function friendTalk(me: CharacterId, them: CharacterId, met: number): Scr
       { speaker: me, text: 'هتروح لوحدك؟' },
       { speaker: 'Ablenkeno', text: 'لا مش لوحدي.', expression: 'happy' },
       { speaker: me, text: 'آه… فهمت. ربنا يستر على السينما.' },
+    ], [
+      { speaker: me, text: 'إنت شارب كام بيبسي النهارده؟' },
+      { speaker: 'Ablenkeno', text: 'النهارده؟ أنا لسه بادئ. دي التالتة… ولا الخامسة.' },
+      { speaker: me, text: 'إنت لو اتعورت هيطلع منك بيبسي.' },
+      { speaker: 'Ablenkeno', text: 'متقولش كده… أنا كده عطشت.', expression: 'happy' },
     ]],
   };
   const options = lines[them];
@@ -93,7 +99,13 @@ export function waiterTalk(me: CharacterId, flags: Set<string>): Script {
     { speaker: me, text: 'خلاص يا عم سيد، هات شاي.' },
     { speaker: NPC.sayed, text: 'أيوه كده. الشاي بيتحسب، والقعدة اللي فاتت كمان.' },
   ];
+  const pepsi: Script = me === 'Ablenkeno' ? [
+    { speaker: 'Ablenkeno', text: 'عم سيد، عندك بيبسي؟' },
+    { speaker: NPC.sayed, text: 'دي قهوة يا ابني. عندنا شاي وقهوة وحلبة. البيبسي ده عند حمدي.' },
+    { speaker: 'Ablenkeno', text: 'خلاص… هات أي حاجة، وأنا هشربها وأنا متخيلها بيبسي.' },
+  ] : [];
   return [
+    ...pepsi,
     { speaker: NPC.sayed, text: 'أهلًا يا باشا! تشرب إيه؟' },
     { choices: [
       { text: 'شاي، سكر زيادة', flag: 'tea', then: [
@@ -114,6 +126,10 @@ export function kioskTalk(me: CharacterId): Script {
   if (me === '7at7ot') return [
     { speaker: '7at7ot', text: 'عم حمدي! عندك شاحن؟ أنا على ٢٪ وهي لسه في نص الحكاية.' },
     { speaker: NPC.hamdy, text: 'عندي شاحن، بس الشاحن مش هيحل مشكلتك يا ابني.' },
+  ];
+  if (me === 'Ablenkeno') return [
+    { speaker: 'Ablenkeno', text: 'عم حمدي، تلاتة بيبسي ساقعين.' },
+    { speaker: NPC.hamdy, text: 'تلاتة؟ ده أنا بقيت أجيب الكرتونة مخصوص علشانك. خد، وسيب واحدة لباقي الحي.' },
   ];
   if (me === 'Feras') return [
     { speaker: 'Feras', text: 'عندك كارت شحن؟' },
@@ -156,6 +172,7 @@ export const PASSERBY_BARKS = [
   'يا ابني ابعد عن الرصيف، الرصيف ده للعربيات.',
   'حد شاف قطة بيضا؟ بترد على اسم "بسبس".',
   'الجو حر… والله الجو حر.',
+  'حد شاف واحد طويل كده ماسك بيبسي؟ أصل الكشك خلص من ساعة ما عدّى.',
 ];
 
 export const FINALE: Script = [
@@ -166,7 +183,9 @@ export const FINALE: Script = [
   { speaker: 'Feras', text: 'أنا فاكر إن الإجازة بتخلص قبل ما تبدأ.' },
   { speaker: '7at7ot', text: '(في التليفون) لا يا حبيبتي مش قاعد مع حد… (يبص للشلة) …محدش مهم.' },
   { speaker: 'Nasr', text: 'محدش مهم؟!', expression: 'shocked' },
-  { speaker: 'Ablenkeno', text: 'طب أنا لازم أمشي، عندي فيلم كمان شوية.' },
+  { speaker: 'Ablenkeno', text: 'طب أنا لازم أمشي، عندي فيلم كمان شوية… والبيبسي خلص.' },
+  { speaker: 'Diablo', text: 'إنت جاي ومعاك أربعة!', expression: 'shocked' },
+  { speaker: 'Ablenkeno', text: 'ما أنا قلت خلص.' },
   { speaker: 'Feras', text: 'هتكمّله للآخر المرة دي؟' },
   { speaker: 'Ablenkeno', text: '…ماتفتحش الموضوع ده.', expression: 'annoyed' },
   { speaker: '', text: '(موبايل Nasr بيرن)', sfx: 'ring', auto: 1.4 },

@@ -18,5 +18,6 @@ export const STATUS: Record<CharacterId, StatusDef> = {
   Diablo: { label: 'المذاكرة', start: 3, color: '#e74c3c', tick: v => v },
   Feras: { label: 'الإجازة', start: 100, color: '#6b7a3a', tick: (v, dt) => Math.max(0, v - dt * 0.08) },
   bad: { label: 'الرندر', start: 12, color: '#74b9ff', tick: (v, dt) => Math.min(99, v + dt * 0.25) },
-  Ablenkeno: { label: 'الفشار', start: 100, color: '#f1c40f', tick: (v, dt, c, run) => (c && run ? Math.max(0, v - dt * 3) : v) },
+  // he drinks it constantly; refill at the kiosk
+  Ablenkeno: { label: 'البيبسي', start: 80, color: '#1f4fbf', tick: (v, dt, c, run) => Math.max(0, v - dt * (c ? (run ? 1.2 : 0.5) : 0.1)) },
 };
