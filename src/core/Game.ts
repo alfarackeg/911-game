@@ -60,11 +60,14 @@ export class Game {
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    // desktop app: full native resolution; browser: capped for speed
+    const desktop = new URLSearchParams(location.search).has('desktop');
+    this.renderer.setPixelRatio(desktop ? devicePixelRatio : Math.min(devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.input = new Input(canvas);
     this.world = new World(this.scene);
+    if (desktop) this.world.sun.shadow.mapSize.set(4096, 4096);
     this.ui = new UI(this.settings);
 
     for (const id of CHARACTER_IDS) {
@@ -345,8 +348,15 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- per frame
+  private fpsFrames = 0;
+  private fpsTime = 0;
+  private fpsEl = document.getElementById('fps')!;
+
   private frame() {
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const raw = this.clock.getDelta();
+    const dt = Math.min(raw, 0.05);
+    this.fpsFrames++; this.fpsTime += raw;
+    if (this.fpsTime >= 0.5) { this.fpsEl.textContent = `${Math.round(this.fpsFrames / this.fpsTime)} FPS`; this.fpsFrames = 0; this.fpsTime = 0; }
     if (this.playing) this.update(dt);
     this.audio.update();
     this.renderer.render(this.scene, this.camera);
@@ -356,6 +366,7 @@ export class Game {
   private handleKeys() {
     const k = (c: string) => this.input.wasPressed(c);
     const screen = this.ui.screen;
+    if (k('F3')) this.fpsEl.hidden = !this.fpsEl.hidden;
     if (Minigame.current && !screen) { // minigames own the keyboard (except Esc = pause)
       if (k('Escape')) { this.releasingPointer = true; this.input.unlock(); this.ui.show('pause'); }
       return;

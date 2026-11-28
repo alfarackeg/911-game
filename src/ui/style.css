@@ -106,3 +106,4 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 .movie .screen { font-size: 30px; font-weight: 900; text-align: center; padding: 26px; border-radius: 12px; margin-bottom: 10px; color: #fff; }
 .movie .screen.loud { background: linear-gradient(135deg, #e17055, #d63031); }
 .movie .screen.quiet { background: linear-gradient(135deg, #2d3436, #0b1a2e); }
+#fps { position: fixed; right: 12px; bottom: 10px; z-index: 9; background: #000a; color: #7CFC9A; font: 700 14px ui-monospace, monospace; padding: 3px 8px; border-radius: 6px; direction: ltr; }

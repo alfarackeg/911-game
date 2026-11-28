@@ -7,15 +7,60 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "desktop": "vite build && electron .",
+    "dist:win": "vite build && electron-builder --win --publish never"
   },
-  "dependencies": {
+  "dependencies": {},
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
     "@fontsource/cairo": "^5.3.0",
     "three": "^0.187.0"
   },
-  "devDependencies": {
-    "@types/three": "^0.187.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.0"
+  "main": "electron/main.cjs",
+  "description": "SIX IDIOTS: A NORMAL DAY",
+  "author": "Six Idiots",
+  "build": {
+    "appId": "com.sixidiots.anormalday",
+    "productName": "Six Idiots",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "!dist/assets/references/**"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Six-Idiots-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "Six-Idiots-Portable-${version}.exe"
+    }
   }
 }

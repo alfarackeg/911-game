@@ -1,0 +1,38 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [claude/friendly-maxwell-1utuge, main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Six-Idiots-Windows
+          path: release/*.exe
+      - name: Publish as the "desktop-latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-latest
+          name: Six Idiots (Windows, latest build)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body: |
+            Download **Six-Idiots-Setup** (installer) or **Six-Idiots-Portable** (runs without installing).
+            Windows may show SmartScreen the first time: click "More info" then "Run anyway".
+            F3 = FPS counter, F11 = fullscreen.
+          files: release/*.exe
