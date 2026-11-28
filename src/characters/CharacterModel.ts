@@ -6,40 +6,55 @@ export type Look = Pick<CharacterDef, 'shirt' | 'pants' | 'skin' | 'hair' | 'hei
 
 export type Expression = 'neutral' | 'happy' | 'shocked' | 'annoyed';
 
-const mat = (color: number) => new THREE.MeshLambertMaterial({ color, flatShading: true });
-const box = (w: number, h: number, d: number, color: number) => {
+export const mat = (color: number) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+export const box = (w: number, h: number, d: number, color: number) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
   m.castShadow = true;
   return m;
 };
 
 /**
- * TEMPORARY placeholder character built from primitives. Faces +Z.
- * Will be replaced per character once reference photos arrive; the public
- * surface (group, update, setExpression, playInteract) stays the same.
+ * Shared rig + procedural animation for every character. Faces +Z.
+ * The base class builds the generic PLACEHOLDER look; a friend's real model
+ * (e.g. models/NasrModel) subclasses it and overrides buildBody/buildHead,
+ * keeping the same skeleton so all animations keep working.
+ * Subclasses must not declare their own fields: the base constructor calls
+ * the build methods before subclass field initializers would run.
  */
 export class CharacterModel {
   readonly group = new THREE.Group();
-  private body = new THREE.Group();
-  private legL = new THREE.Group();
-  private legR = new THREE.Group();
-  private armL = new THREE.Group();
-  private armR = new THREE.Group();
-  private head = new THREE.Group();
-  private mouth: THREE.Mesh;
-  private browL: THREE.Mesh;
-  private browR: THREE.Mesh;
+  protected body = new THREE.Group();
+  protected legL = new THREE.Group();
+  protected legR = new THREE.Group();
+  protected armL = new THREE.Group();
+  protected armR = new THREE.Group();
+  protected head = new THREE.Group();
+  protected mouth!: THREE.Object3D;
+  protected browL!: THREE.Object3D;
+  protected browR!: THREE.Object3D;
+  /** Upper eyelids (rotate around X); lidRest is their neutral angle. */
+  protected lids: THREE.Object3D[] = [];
+  protected lidRest = 0;
+  protected browY = 0.17;
+  /** How far the mouth opens while talking. */
+  protected talkAmp = 2.5;
   private phase = Math.random() * 10;
   private t = Math.random() * 10;
   private interactT = 0;
   private talkT = 0;
-  private holdsPhone: boolean;
+  private holdsPhone = false;
 
   constructor(def: Look) {
-    const { shirt, pants, skin, hair } = def;
     this.holdsPhone = def.prop === 'phone';
     this.group.add(this.body);
     this.body.scale.set(def.width, def.height, def.width);
+    this.buildBody(def);
+    this.buildHead(def);
+    this.addProp(def);
+  }
+
+  protected buildBody(def: Look) {
+    const { shirt, pants, skin } = def;
 
     // Legs
     for (const [leg, x] of [[this.legL, 0.17], [this.legR, -0.17]] as const) {
@@ -59,7 +74,10 @@ export class CharacterModel {
       const hand = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), mat(skin)); hand.position.y = -0.72; arm.add(hand);
       this.body.add(arm);
     }
-    // Head
+  }
+
+  protected buildHead(def: Look) {
+    const { skin, hair } = def;
     this.head.position.y = 2.02;
     this.body.add(this.head);
     const neck = box(0.18, 0.14, 0.18, skin); neck.position.y = -0.3; this.head.add(neck);
@@ -77,11 +95,9 @@ export class CharacterModel {
     this.browL = box(0.14, 0.035, 0.03, hair); this.browL.position.set(0.12, 0.17, 0.32); this.head.add(this.browL);
     this.browR = box(0.14, 0.035, 0.03, hair); this.browR.position.set(-0.12, 0.17, 0.32); this.head.add(this.browR);
     this.mouth = box(0.16, 0.04, 0.03, 0x5a1f1f); this.mouth.position.set(0, -0.15, 0.31); this.head.add(this.mouth);
-
-    this.addProp(def);
   }
 
-  private addProp(def: Look) {
+  protected addProp(def: Look) {
     switch (def.prop) {
       case 'hardhat': {
         const hat = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xffc312));
@@ -123,11 +139,13 @@ export class CharacterModel {
   }
 
   setExpression(e: Expression) {
-    const m = this.mouth, bl = this.browL, br = this.browR;
-    m.scale.set(1, 1, 1); bl.rotation.z = 0; br.rotation.z = 0; bl.position.y = br.position.y = 0.17;
-    if (e === 'happy') m.scale.set(1.3, 2, 1);
-    if (e === 'shocked') { m.scale.set(0.7, 4, 1); bl.position.y = br.position.y = 0.22; }
-    if (e === 'annoyed') { bl.rotation.z = -0.35; br.rotation.z = 0.35; m.scale.set(1, 0.6, 1); }
+    const m = this.mouth, bl = this.browL, br = this.browR, y = this.browY;
+    m.scale.set(1, 1, 1); bl.rotation.z = 0; br.rotation.z = 0; bl.position.y = br.position.y = y;
+    let lid = this.lidRest;
+    if (e === 'happy') { m.scale.set(1.3, 2, 1); lid += 0.15; }
+    if (e === 'shocked') { m.scale.set(0.7, 4, 1); bl.position.y = br.position.y = y + 0.05; lid = -0.9; }
+    if (e === 'annoyed') { bl.rotation.z = -0.35; br.rotation.z = 0.35; m.scale.set(1, 0.6, 1); lid += 0.25; }
+    for (const l of this.lids) l.rotation.x = lid;
   }
 
   playInteract() { this.interactT = 0.5; }
@@ -160,7 +178,7 @@ export class CharacterModel {
 
     if (this.talkT > 0) {
       this.talkT -= dt;
-      this.mouth.scale.y = 1 + Math.abs(Math.sin(this.t * 18)) * 2.5;
+      this.mouth.scale.y = 1 + Math.abs(Math.sin(this.t * 18)) * this.talkAmp;
     }
   }
 }
