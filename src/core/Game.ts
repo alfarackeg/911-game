@@ -1,0 +1,374 @@
+import * as THREE from 'three';
+import { CHARACTERS, CHARACTER_IDS, type CharacterId } from '../characters/characterData';
+import { Character } from '../characters/Character';
+import { STATUS } from '../characters/status';
+import { World } from '../world/World';
+import { Input } from '../input/Input';
+import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
+import { Audio } from '../audio/Audio';
+import { Dialogue, type Line, type Script } from '../dialogue/Dialogue';
+import { FINALE, INTRO, NPC as NPC_NAMES, PASSERBY_BARKS, doorTalk, friendTalk, kioskTalk, waiterTalk } from '../dialogue/scripts';
+import { Interaction } from '../interaction/Interaction';
+import { NPC, NPC_DEFS } from '../npc/NPC';
+import { Prologue } from '../missions/Prologue';
+import { UI } from '../ui/UI';
+import { Save, type SaveData, type Settings } from '../save/Save';
+
+export class Game {
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(60, 1, 0.1, 300);
+  private cam = new ThirdPersonCamera(this.camera);
+  private input: Input;
+  private world: World;
+  private audio = new Audio();
+  private dialogue = new Dialogue();
+  private interaction = new Interaction();
+  private ui: UI;
+  private settings: Settings = Save.loadSettings();
+  private chars = new Map<CharacterId, Character>();
+  private status = {} as Record<CharacterId, number>;
+  private npcs: NPC[] = [];
+  private current: CharacterId = 'Nasr';
+  private prologue = new Prologue();
+  private flags = new Set<string>();
+  private talks: Record<string, number> = {};
+  private playing = false;
+  private clock = new THREE.Clock();
+  private autosave = 0;
+  private wasGrounded = true;
+  private markers = new Map<CharacterId, THREE.Mesh>();
+  private plazaMarker: THREE.Mesh;
+  private releasingPointer = false;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.input = new Input(canvas);
+    this.world = new World(this.scene);
+    this.ui = new UI(this.settings);
+
+    for (const id of CHARACTER_IDS) {
+      this.chars.set(id, new Character(id, this.scene));
+      this.status[id] = STATUS[id].start;
+      const m = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 4), new THREE.MeshBasicMaterial({ color: 0xffd32a }));
+      m.rotation.x = Math.PI; this.scene.add(m); this.markers.set(id, m);
+    }
+    this.plazaMarker = new THREE.Mesh(new THREE.OctahedronGeometry(0.8), new THREE.MeshBasicMaterial({ color: 0xffd32a }));
+    this.plazaMarker.position.set(0, 7, 0); this.scene.add(this.plazaMarker);
+    for (const d of NPC_DEFS) this.npcs.push(new NPC(d, this.scene));
+
+    this.registerInteractions();
+    this.wireUI(canvas);
+    this.applySettings();
+    addEventListener('resize', () => this.resize());
+    this.resize();
+    this.ui.setContinueEnabled(!!Save.load());
+    this.ui.show('menu');
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  private get player() { return this.chars.get(this.current)!; }
+
+  // ---------------------------------------------------------------- setup
+  private registerInteractions() {
+    for (const id of CHARACTER_IDS) {
+      const c = this.chars.get(id)!;
+      this.interaction.add({
+        position: () => c.position, radius: 2.4, enabled: () => id !== this.current,
+        prompt: () => `اتكلم مع ${id}`,
+        action: () => {
+          const key = `${this.current}>${id}`;
+          const n = this.talks[key] ?? 0; this.talks[key] = n + 1;
+          this.converse(friendTalk(this.current, id, n), c.position);
+        },
+      });
+    }
+    const sayed = this.npcs.find(n => n.def.name === 'sayed')!;
+    this.interaction.add({
+      position: () => sayed.position, radius: 2.6, prompt: () => 'اتكلم مع عم سيد',
+      action: () => this.converse(waiterTalk(this.current, this.flags), sayed.position),
+    });
+    const hamdy = this.npcs.find(n => n.def.name === 'hamdy')!;
+    this.interaction.add({
+      position: () => hamdy.position, radius: 2.6, prompt: () => 'اتكلم مع عم حمدي',
+      action: async () => {
+        await this.converse(kioskTalk(this.current), hamdy.position);
+        if (this.current === '7at7ot') { this.status['7at7ot'] = 100; this.ui.toast('البطارية ١٠٠٪… والمكالمة لسه شغالة'); }
+      },
+    });
+    for (const loc of this.world.locations) {
+      if (loc.id === 'ahwa' || loc.id === 'kiosk') continue;
+      this.interaction.add({
+        position: () => loc.door, radius: 2.2, prompt: () => `${loc.name} (قريبًا)`,
+        action: () => { this.audio.play('door'); this.converse(doorTalk(this.current, loc.id), null); },
+      });
+    }
+  }
+
+  private wireUI(canvas: HTMLCanvasElement) {
+    canvas.addEventListener('click', () => {
+      if (!this.playing || this.ui.screen) return;
+      this.audio.unlock();
+      if (!this.input.locked) this.input.lock();
+      else if (this.dialogue.active) this.dialogue.advance();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      // Browsers swallow the Esc key that releases pointer lock, so treat the release as "pause".
+      if (!this.input.locked && this.playing && !this.ui.screen && !this.releasingPointer) this.ui.show('pause');
+      this.releasingPointer = false;
+    });
+    this.ui.onAction = a => {
+      this.audio.unlock();
+      if (a === 'new') this.newGame();
+      if (a === 'continue') this.loadGame();
+      if (a === 'resume') this.resume();
+      if (a === 'switch') this.ui.show('switcher');
+      if (a === 'save') { this.saveGame(); this.ui.toast('اتحفظت ✔'); this.resume(); }
+      if (a === 'load') this.loadGame();
+      if (a === 'menu') { this.saveGame(); this.playing = false; this.ui.setHud(false); this.ui.setContinueEnabled(!!Save.load()); this.ui.show('menu'); }
+    };
+    this.ui.onSwitch = id => { this.switchTo(id); this.resume(); };
+    this.ui.onSettings = () => this.applySettings();
+    this.dialogue.onLine = l => this.onDialogueLine(l);
+    this.dialogue.onBlip = () => this.audio.play('blip');
+    this.dialogue.onFlag = f => this.flags.add(f);
+  }
+
+  private applySettings() {
+    this.audio.sfxVolume = this.settings.sfx;
+    this.audio.musicVolume = this.settings.music;
+    this.audio.applyVolumes();
+    this.cam.sensitivity = this.settings.sensitivity;
+    Save.writeSettings(this.settings);
+  }
+
+  private resize() {
+    this.renderer.setSize(innerWidth, innerHeight, false);
+    this.camera.aspect = innerWidth / innerHeight;
+    this.camera.updateProjectionMatrix();
+  }
+
+  // ---------------------------------------------------------------- game flow
+  private newGame() {
+    Save.clear();
+    this.flags.clear(); this.talks = {};
+    this.prologue.state = { stage: 'intro' };
+    for (const id of CHARACTER_IDS) {
+      const [x, z] = CHARACTERS[id].spawn;
+      this.chars.get(id)!.setState({ x, y: 0, z, heading: Math.atan2(-x, -z) });
+      this.status[id] = STATUS[id].start;
+    }
+    this.start('Nasr');
+  }
+
+  private loadGame() {
+    const data = Save.load();
+    if (!data) return this.newGame();
+    this.flags = new Set(data.flags); this.talks = data.talks ?? {};
+    this.prologue.state = data.prologue;
+    for (const id of CHARACTER_IDS) {
+      const s = data.characters[id];
+      if (s) { this.chars.get(id)!.setState(s); this.status[id] = s.status; }
+    }
+    this.start(data.current);
+    this.ui.toast('رجعنا تاني 👋');
+  }
+
+  private start(id: CharacterId) {
+    this.playing = true;
+    this.ui.setHud(true);
+    this.switchTo(id, true);
+    this.resume();
+    if (this.prologue.state.stage === 'intro') this.runIntro();
+    if (this.prologue.state.stage === 'finale') this.runFinale();
+  }
+
+  private resume() {
+    this.ui.show(null);
+    this.input.lock();
+  }
+
+  private async runIntro() {
+    await this.dialogue.play(INTRO);
+    this.prologue.state.stage = 'gather';
+    this.saveGame();
+  }
+
+  private async runFinale() {
+    this.prologue.state.stage = 'finale';
+    // Seat everyone in a circle at the ahwa for the scene
+    CHARACTER_IDS.forEach((id, i) => {
+      const a = ((i + 0.5) / CHARACTER_IDS.length) * Math.PI * 2; // leave a gap for the camera
+      const c = this.chars.get(id)!;
+      c.setState({ x: Math.sin(a) * 3.4, y: 0, z: 2.2 + Math.cos(a) * 3.4, heading: 0 });
+      c.faceTowards(new THREE.Vector3(0, 0, 2.2));
+    });
+    this.cam.setDialogueFocus(new THREE.Vector3(0, 0, 2.2));
+    this.cam.yaw = 0;
+    await this.dialogue.play(FINALE);
+    this.cam.setDialogueFocus(null);
+    this.prologue.state.stage = 'done';
+    this.audio.play('success');
+    this.ui.toast('خلصت البرولوج! 🎉', 3);
+    this.saveGame();
+  }
+
+  switchTo(id: CharacterId, instant = false) {
+    const prev = this.player;
+    prev.anchor.copy(prev.position);
+    prev.onFootstep = undefined;
+    prev.velocity.set(0, prev.velocity.y, 0);
+    this.current = id;
+    const p = this.player;
+    p.onFootstep = () => this.audio.play('step');
+    p.wanderTarget = null;
+    if (instant) { this.cam.snapTo(p.position); this.cam.yaw = p.heading + Math.PI; }
+    this.ui.setCharacter(id);
+    if (!instant) { this.audio.play('switch'); this.ui.toast(`دلوقتي إنت ${id}`, 1.4); }
+  }
+
+  private async converse(script: Script, partner: THREE.Vector3 | null) {
+    if (this.dialogue.active) return;
+    this.player.model.playInteract();
+    this.audio.play('interact');
+    if (partner) {
+      this.player.faceTowards(partner);
+      this.cam.setDialogueFocus(partner.clone().add(this.player.position).multiplyScalar(0.5));
+      for (const c of this.chars.values()) if (c.position === partner) c.faceTowards(this.player.position);
+    }
+    await this.dialogue.play(script);
+    this.cam.setDialogueFocus(null);
+    for (const c of this.chars.values()) c.model.setExpression('neutral');
+    for (const n of this.npcs) n.model.setExpression('neutral');
+  }
+
+  private onDialogueLine(l: Line) {
+    if (l.sfx) this.audio.play(l.sfx);
+    const t = Dialogue.talkTime(l.text);
+    const c = this.chars.get(l.speaker as CharacterId);
+    if (c) { c.model.talk(t); c.model.setExpression(l.expression ?? 'neutral'); return; }
+    const npcKey = (Object.keys(NPC_NAMES) as (keyof typeof NPC_NAMES)[]).find(k => NPC_NAMES[k] === l.speaker);
+    const npc = npcKey && this.npcs.find(n => n.def.name === npcKey);
+    if (npc) { npc.model.talk(t); npc.model.setExpression(l.expression ?? 'neutral'); }
+  }
+
+  private saveGame() {
+    const characters: SaveData['characters'] = {};
+    for (const id of CHARACTER_IDS) characters[id] = { ...this.chars.get(id)!.getState(), status: this.status[id] };
+    Save.write({
+      version: 1, savedAt: Date.now(), current: this.current, characters,
+      prologue: { ...this.prologue.state, stage: this.prologue.state.stage === 'finale' ? 'gather' : this.prologue.state.stage },
+      flags: [...this.flags], talks: this.talks,
+    });
+  }
+
+  // ---------------------------------------------------------------- per frame
+  private frame() {
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    if (this.playing) this.update(dt);
+    this.audio.update();
+    this.renderer.render(this.scene, this.camera);
+    this.input.endFrame();
+  }
+
+  private handleKeys() {
+    const k = (c: string) => this.input.wasPressed(c);
+    const screen = this.ui.screen;
+    if (k('Escape')) {
+      if (this.ui.back()) return;
+      if (screen === 'pause' || screen === 'switcher') return this.resume();
+      if (!screen) { this.releasingPointer = true; this.input.unlock(); this.ui.show('pause'); }
+      return;
+    }
+    if (k('KeyH') && (!screen || screen === 'help')) {
+      if (screen === 'help') this.ui.back(); else { this.releasingPointer = true; this.input.unlock(); this.ui.show('pause'); this.ui.show('help'); }
+      return;
+    }
+    if (k('KeyF') && !this.dialogue.active && (!screen || screen === 'switcher')) {
+      if (screen === 'switcher') return this.resume();
+      this.releasingPointer = true; this.input.unlock(); this.ui.show('switcher'); return;
+    }
+    for (let i = 0; i < 6; i++) if (k(`Digit${i + 1}`)) {
+      if (this.dialogue.waitingForChoice) this.dialogue.pickChoice(i);
+      else if ((!screen || screen === 'switcher') && !this.dialogue.active) {
+        if (CHARACTER_IDS[i] !== this.current) this.switchTo(CHARACTER_IDS[i]);
+        if (screen) this.resume();
+      }
+    }
+  }
+
+  private update(dt: number) {
+    this.handleKeys();
+    this.ui.update(dt);
+    this.ui.setClickHint(!this.input.locked && !this.ui.screen);
+    if (this.ui.screen) return; // paused
+
+    this.dialogue.update(dt);
+    const talking = this.dialogue.active;
+    if (talking && (this.input.wasPressed('KeyE') || this.input.wasPressed('Space') || this.input.wasPressed('Enter'))) this.dialogue.advance();
+
+    // Player movement (camera-relative)
+    const move = new THREE.Vector3();
+    if (!talking) {
+      const { forward, right } = this.cam.basis();
+      if (this.input.isDown('KeyW')) move.add(forward);
+      if (this.input.isDown('KeyS')) move.sub(forward);
+      if (this.input.isDown('KeyD')) move.add(right);
+      if (this.input.isDown('KeyA')) move.sub(right);
+    }
+    const running = this.input.isDown('ShiftLeft') || this.input.isDown('ShiftRight');
+    const p = this.player;
+    const vyBefore = p.velocity.y;
+    p.control(dt, move, running, !talking && this.input.wasPressed('Space'), this.world);
+    if (this.wasGrounded && !p.grounded && p.velocity.y > 0) this.audio.play('jump');
+    if (!this.wasGrounded && p.grounded && vyBefore < -6) this.audio.play('land');
+    this.wasGrounded = p.grounded;
+
+    for (const c of this.chars.values()) if (c !== p) {
+      c.simulate(dt, this.world, c.id === '7at7ot' && !talking); // 7at7ot paces while on the phone
+      if (!talking && c.position.distanceTo(p.position) < 3) c.faceTowards(p.position);
+    }
+    for (const n of this.npcs) {
+      n.update(dt, this.world, p.position, talking);
+      if (n.def.barks && !talking && n.barkCooldown <= 0 && n.position.distanceTo(p.position) < 3) {
+        n.barkCooldown = 25;
+        n.model.talk(1);
+        this.ui.toast(`${NPC_NAMES.passerby}: ${PASSERBY_BARKS[Math.floor(Math.random() * PASSERBY_BARKS.length)]}`, 3);
+      }
+    }
+
+    // Status meters
+    for (const id of CHARACTER_IDS) {
+      this.status[id] = STATUS[id].tick(this.status[id], dt, id === this.current, running && move.lengthSq() > 0);
+    }
+    this.ui.setStatus(this.status[this.current]);
+
+    // Interaction prompt
+    const near = talking ? null : this.interaction.nearest(p.position, p.heading);
+    this.ui.setPrompt(near ? near.prompt() : null);
+    if (near && this.input.wasPressed('KeyE')) near.action();
+
+    // Mission
+    if (this.prologue.update(this.chars, this.world) && !talking) this.runFinale();
+    this.ui.setObjective(talking ? null : this.prologue.objective());
+    const gathering = this.prologue.state.stage === 'gather';
+    const t = performance.now() / 1000;
+    this.plazaMarker.visible = gathering;
+    this.plazaMarker.rotation.y = t * 2;
+    this.plazaMarker.position.y = 7 + Math.sin(t * 3) * 0.3;
+    for (const [id, m] of this.markers) {
+      const c = this.chars.get(id)!;
+      m.visible = gathering && id !== this.current && !this.prologue.present.has(id);
+      m.position.set(c.position.x, c.position.y + 3 + Math.sin(t * 4) * 0.15, c.position.z);
+    }
+
+    this.cam.update(dt, p.position, this.input, this.world.cameraBlockers);
+    this.world.followSun(p.position);
+    this.audio.update();
+
+    if ((this.autosave += dt) > 15 && !talking) { this.autosave = 0; this.saveGame(); }
+  }
+}

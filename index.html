@@ -1,350 +1,105 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>911 Dispatch</title>
-<style>
-  :root {
-    --bg: #0e1116; --panel: #161b22; --line: #2a313c; --text: #e6edf3; --muted: #8b949e;
-    --police: #4c8dff; --fire: #ff5a4c; --ems: #3fd17a; --warn: #f2c94c; --prank: #b17cff;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
-  header { display: flex; gap: 24px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  header h1 { font-size: 18px; margin: 0; letter-spacing: .5px; }
-  header h1 span { color: var(--fire); }
-  .stat { color: var(--muted); } .stat b { color: var(--text); font-variant-numeric: tabular-nums; }
-  main { display: grid; grid-template-columns: 1fr 340px; gap: 12px; padding: 12px; max-width: 1200px; margin: 0 auto; }
-  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
-  canvas { width: 100%; height: auto; background: #0b0e13; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; display: block; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
-  .side { display: flex; flex-direction: column; gap: 12px; }
-  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 8px; }
-  #transcript { min-height: 96px; font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; }
-  #transcript .who { color: var(--warn); }
-  .units { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-  button { font: inherit; color: var(--text); background: #21262d; border: 1px solid var(--line); border-radius: 6px; padding: 10px 6px; cursor: pointer; }
-  button:hover:not(:disabled) { filter: brightness(1.25); }
-  button:disabled { opacity: .35; cursor: not-allowed; }
-  button.sel { outline: 2px solid currentColor; }
-  .b-police { color: var(--police); } .b-fire { color: var(--fire); } .b-ems { color: var(--ems); }
-  .row { display: flex; gap: 8px; margin-top: 8px; }
-  .row button { flex: 1; }
-  #send { background: #23863633; border-color: #2ea043; }
-  #prank { color: var(--prank); }
-  #log { list-style: none; padding: 0; margin: 0; max-height: 180px; overflow: auto; font-size: 12px; }
-  #log li { padding: 3px 0; border-bottom: 1px dashed var(--line); }
-  .good { color: var(--ems); } .bad { color: var(--fire); }
-  #overlay { position: fixed; inset: 0; background: #000c; display: grid; place-items: center; z-index: 5; }
-  #overlay .card { max-width: 440px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px; text-align: center; }
-  #overlay h1 { margin-top: 0; }
-  #overlay p { color: var(--muted); text-align: left; }
-  .legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
-</style>
+<title>SIX IDIOTS: A NORMAL DAY</title>
 </head>
 <body>
-<header>
-  <h1><span>911</span> DISPATCH</h1>
-  <div class="stat">Shift <b id="shift">1</b></div>
-  <div class="stat">Time <b id="clock">00:00</b></div>
-  <div class="stat">Score <b id="score">0</b></div>
-  <div class="stat">Lives lost <b id="lost">0</b>/5</div>
-</header>
-<main>
-  <div>
-    <canvas id="map" width="760" height="560"></canvas>
-    <div class="legend">
-      <span><i class="dot" style="background:var(--police)"></i>Police</span>
-      <span><i class="dot" style="background:var(--fire)"></i>Fire</span>
-      <span><i class="dot" style="background:var(--ems)"></i>EMS</span>
-      <span><i class="dot" style="background:var(--warn)"></i>Incoming call (click it)</span>
-    </div>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <div id="who" class="card">
+    <div id="who-name" dir="ltr"></div>
+    <div id="who-role"></div>
+    <div id="who-status"><span id="status-label"></span><div class="bar"><i id="status-fill"></i></div><span id="status-val" dir="ltr"></span></div>
   </div>
-  <div class="side">
-    <div class="panel">
-      <h2>Active call</h2>
-      <div id="transcript">No call selected. Click a flashing call on the map.</div>
-      <div class="units">
-        <button class="b-police" data-type="police">🚓 Police <small id="n-police"></small></button>
-        <button class="b-fire" data-type="fire">🚒 Fire <small id="n-fire"></small></button>
-        <button class="b-ems" data-type="ems">🚑 EMS <small id="n-ems"></small></button>
-      </div>
-      <div class="row">
-        <button id="send" disabled>Dispatch</button>
-        <button id="prank" disabled>Prank call</button>
-      </div>
-    </div>
-    <div class="panel">
-      <h2>Log</h2>
-      <ul id="log"></ul>
-    </div>
+  <div id="objective" class="card" hidden>
+    <div id="obj-title"></div>
+    <ul id="obj-items"></ul>
   </div>
-</main>
+  <div id="prompt" hidden><span class="key">E</span> <span id="prompt-text"></span></div>
+  <div id="toast" hidden></div>
+  <div id="click-hint" hidden>اضغط على الشاشة عشان تتحكم بالكاميرا</div>
+  <div id="keys-hint">F تبديل · Esc إيقاف · H التحكم</div>
+</div>
 
-<div id="overlay"><div class="card">
-  <h1>📟 911 Dispatch</h1>
-  <p>You're the night-shift dispatcher. Calls pop up on the city map.</p>
-  <p><b>Click a call</b>, read what the caller says, pick the right unit(s) — some emergencies need more than one — and hit <b>Dispatch</b>. Spot the prank callers and hang up on them.</p>
-  <p>Units are limited and take time to drive. If a call waits too long, someone gets hurt. Five lives lost and your shift is over.</p>
-  <button id="start" style="padding:12px 28px">Start shift</button>
-</div></div>
+<!-- Dialogue / subtitles -->
+<div id="dialogue" hidden>
+  <div id="dlg-name" dir="auto"></div>
+  <div id="dlg-text" dir="rtl"></div>
+  <div id="dlg-choices"></div>
+  <div id="dlg-hint" hidden>E / مسافة ◂</div>
+</div>
 
-<script>
-const $ = s => document.querySelector(s);
-const cv = $('#map'), ctx = cv.getContext('2d');
-const W = cv.width, H = cv.height, GRID = 40;
-const COLORS = { police: '#4c8dff', fire: '#ff5a4c', ems: '#3fd17a' };
+<!-- Character switcher -->
+<div id="switcher" class="overlay" hidden>
+  <div class="panel wide">
+    <h2>تبديل الشخصية</h2>
+    <div id="switch-cards"></div>
+    <p class="muted">اضغط 1-6 أو دوس على الكارت · F أو Esc للرجوع</p>
+  </div>
+</div>
 
-// ---------- Call scripts ----------
-const CALLS = [
-  { need: ['police'], text: "Someone just broke into my car — they're still in the parking lot!" },
-  { need: ['police'], text: "There's a guy following me, I think he has a knife." },
-  { need: ['police'], text: "My neighbors are screaming and I heard glass break." },
-  { need: ['police'], text: "A man just grabbed a lady's purse and ran down 5th street." },
-  { need: ['fire'], text: "There's smoke pouring out of the warehouse across the street!" },
-  { need: ['fire'], text: "A tree came down on a power line and it's sparking." },
-  { need: ['fire'], text: "My kitchen is on fire, everyone's out but it's spreading." },
-  { need: ['ems'], text: "My dad collapsed, he's breathing but won't wake up." },
-  { need: ['ems'], text: "I think my friend is having an allergic reaction, her throat is swelling." },
-  { need: ['ems'], text: "An old man fell down the stairs, his leg looks really wrong." },
-  { need: ['ems'], text: "My wife's water broke and the baby is coming NOW." },
-  { need: ['fire', 'ems'], text: "Car flipped over and it's smoking, the driver is trapped inside!" },
-  { need: ['fire', 'ems'], text: "Apartment fire on the 3rd floor, a kid has burns on his arms." },
-  { need: ['police', 'ems'], text: "Shots fired outside the bar — someone's bleeding on the sidewalk." },
-  { need: ['police', 'ems'], text: "Two guys got in a fight, one isn't moving." },
-  { need: ['police', 'fire', 'ems'], text: "A truck crashed into the gas station. Fire, people hurt, and the driver is running away!" },
-  { prank: true, text: "Uhh yeah, is your refrigerator running? ...hehe" },
-  { prank: true, text: "*giggling* There's a giant lizard eating the mall! Send the army!" },
-  { prank: true, text: "Can I order a large pepperoni? ...wait, this isn't Pizza Palace?" },
-  { prank: true, text: "My cat looked at me funny. I want her arrested." },
-];
+<!-- Main menu -->
+<div id="menu" class="overlay">
+  <div class="panel">
+    <h1 class="title" dir="ltr">SIX IDIOTS<small>A NORMAL DAY</small></h1>
+    <div class="subtitle">ستة أغبيا: يوم عادي</div>
+    <button data-action="continue" id="btn-continue">كمّل</button>
+    <button data-action="new">لعبة جديدة</button>
+    <button data-action="settings">الإعدادات</button>
+    <button data-action="help">التحكم</button>
+    <p class="muted">نسخة تجريبية · الشخصيات مؤقتة لحد ما توصل صورهم</p>
+  </div>
+</div>
 
-// ---------- City ----------
-const STATIONS = {
-  police: [{ x: 3, y: 3 }, { x: 15, y: 10 }],
-  fire:   [{ x: 15, y: 3 }, { x: 4, y: 11 }],
-  ems:    [{ x: 9, y: 7 }, { x: 17, y: 12 }],
-};
-let units, calls, score, lost, shift, elapsed, selected, picks, nextCall, running, last;
+<!-- Pause -->
+<div id="pause" class="overlay" hidden>
+  <div class="panel">
+    <h2>استراحة</h2>
+    <button data-action="resume">كمّل</button>
+    <button data-action="switch">تبديل الشخصية</button>
+    <button data-action="save">احفظ</button>
+    <button data-action="load">حمّل آخر حفظ</button>
+    <button data-action="settings">الإعدادات</button>
+    <button data-action="help">التحكم</button>
+    <button data-action="menu">القائمة الرئيسية</button>
+  </div>
+</div>
 
-function reset() {
-  units = [];
-  for (const type in STATIONS) for (const s of STATIONS[type]) {
-    units.push({ type, home: { ...s }, x: s.x, y: s.y, state: 'idle', target: null, path: [] });
-  }
-  calls = []; score = 0; lost = 0; shift = 1; elapsed = 0; selected = null; picks = new Set();
-  nextCall = 2; $('#log').innerHTML = '';
-}
+<!-- Settings -->
+<div id="settings" class="overlay" hidden>
+  <div class="panel">
+    <h2>الإعدادات</h2>
+    <label>المؤثرات الصوتية <input type="range" id="set-sfx" min="0" max="1" step="0.05"></label>
+    <label>الموسيقى <input type="range" id="set-music" min="0" max="1" step="0.05"></label>
+    <label>حساسية الماوس <input type="range" id="set-sens" min="0.3" max="2.5" step="0.1"></label>
+    <button data-action="back">رجوع</button>
+  </div>
+</div>
 
-function log(msg, cls = '') {
-  const li = document.createElement('li'); li.className = cls; li.textContent = `[${fmt(elapsed)}] ${msg}`;
-  $('#log').prepend(li);
-}
-const fmt = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+<!-- Controls help -->
+<div id="help" class="overlay" hidden>
+  <div class="panel">
+    <h2>التحكم</h2>
+    <table>
+      <tr><td><span class="key">W A S D</span></td><td>المشي</td></tr>
+      <tr><td><span class="key">Mouse</span></td><td>الكاميرا (اضغط على الشاشة الأول)</td></tr>
+      <tr><td><span class="key">Shift</span></td><td>جري</td></tr>
+      <tr><td><span class="key">Space</span></td><td>نط</td></tr>
+      <tr><td><span class="key">E</span></td><td>تفاعل / كمّل الكلام</td></tr>
+      <tr><td><span class="key">F</span></td><td>تبديل الشخصية</td></tr>
+      <tr><td><span class="key">1 - 6</span></td><td>تبديل سريع / اختيار رد</td></tr>
+      <tr><td><span class="key">Wheel</span></td><td>زووم</td></tr>
+      <tr><td><span class="key">Esc</span></td><td>إيقاف مؤقت</td></tr>
+      <tr><td><span class="key">H</span></td><td>الشاشة دي</td></tr>
+    </table>
+    <button data-action="back">رجوع</button>
+  </div>
+</div>
 
-function spawnCall() {
-  const script = CALLS[Math.floor(Math.random() * CALLS.length)];
-  let x, y, tries = 0;
-  do { x = 1 + Math.floor(Math.random() * (W / GRID - 2)); y = 1 + Math.floor(Math.random() * (H / GRID - 2)); }
-  while (tries++ < 50 && calls.some(c => c.x === x && c.y === y));
-  const patience = Math.max(18, 40 - shift * 3);
-  calls.push({ ...script, x, y, wait: patience, max: patience, state: 'ringing', assigned: [], id: Math.random() });
-}
-
-// Manhattan path along the grid: horizontal first, then vertical.
-function route(from, to) {
-  const path = []; let { x, y } = from;
-  while (x !== to.x) { x += Math.sign(to.x - x); path.push({ x, y }); }
-  while (y !== to.y) { y += Math.sign(to.y - y); path.push({ x, y }); }
-  return path;
-}
-
-function dispatch() {
-  const c = selected; if (!c || c.state !== 'ringing') return;
-  const sent = [];
-  for (const type of picks) {
-    const free = units.filter(u => u.type === type && u.state === 'idle');
-    if (!free.length) continue;
-    free.sort((a, b) => dist(a, c) - dist(b, c));
-    const u = free[0];
-    u.state = 'enroute'; u.target = c; u.path = route({ x: Math.round(u.x), y: Math.round(u.y) }, c);
-    c.assigned.push(u); sent.push(type);
-  }
-  if (!sent.length) return;
-  c.state = 'dispatched';
-  if (c.prank) { score -= 50; log(`Sent ${sent.join('+')} to a prank call. −50`, 'bad'); }
-  else {
-    const need = new Set(c.need), got = new Set(sent);
-    const missing = c.need.filter(t => !got.has(t)), extra = sent.filter(t => !need.has(t));
-    c.correct = !missing.length;
-    if (missing.length) log(`Missing ${missing.join('+')}! Call will go badly.`, 'bad');
-    if (extra.length) { score -= 15 * extra.length; log(`Unneeded ${extra.join('+')} sent. −${15 * extra.length}`, 'bad'); }
-    if (!missing.length && !extra.length) log(`Dispatched ${sent.join('+')} — correct.`, 'good');
-  }
-  deselect();
-}
-
-function hangUp() {
-  const c = selected; if (!c || c.state !== 'ringing') return;
-  if (c.prank) { score += 40; log('Hung up on a prank caller. +40', 'good'); }
-  else { lost++; score -= 100; log('That was a REAL emergency! Life lost. −100', 'bad'); }
-  calls = calls.filter(x => x !== c); deselect();
-}
-
-const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-
-function select(c) {
-  selected = c; picks.clear();
-  $('#transcript').innerHTML = `<span class="who">CALLER:</span> "${c.text}"`;
-  refreshButtons();
-}
-function deselect() {
-  selected = null; picks.clear();
-  $('#transcript').textContent = 'No call selected. Click a flashing call on the map.';
-  refreshButtons();
-}
-function refreshButtons() {
-  const open = selected && selected.state === 'ringing';
-  document.querySelectorAll('.units button').forEach(b => {
-    const t = b.dataset.type, free = units.filter(u => u.type === t && u.state === 'idle').length;
-    $('#n-' + t).textContent = `(${free})`;
-    b.disabled = !open || !free; b.classList.toggle('sel', picks.has(t));
-  });
-  $('#send').disabled = !open || !picks.size;
-  $('#prank').disabled = !open;
-}
-
-// ---------- Loop ----------
-const SPEED = 4; // grid cells per second
-function update(dt) {
-  elapsed += dt;
-  shift = 1 + Math.floor(elapsed / 60);
-  nextCall -= dt;
-  if (nextCall <= 0) { spawnCall(); nextCall = Math.max(3, 9 - shift * 1.2) + Math.random() * 4; }
-
-  for (const c of [...calls]) {
-    if (c.state === 'ringing') {
-      c.wait -= dt;
-      if (c.wait <= 0) {
-        calls = calls.filter(x => x !== c);
-        if (c.prank) log('Prank caller gave up. No harm done.');
-        else { lost++; score -= 100; log('A caller waited too long. Life lost. −100', 'bad'); }
-        if (selected === c) deselect();
-      }
-    } else if (c.state === 'dispatched' && c.assigned.every(u => u.state === 'onscene')) {
-      c.state = 'working'; c.work = 3;
-    } else if (c.state === 'working') {
-      c.work -= dt;
-      if (c.work <= 0) {
-        calls = calls.filter(x => x !== c);
-        c.assigned.forEach(u => { u.state = 'returning'; u.path = route({ x: u.x, y: u.y }, u.home); });
-        if (!c.prank) {
-          if (c.correct) { const pts = 50 + Math.round(c.wait * 3); score += pts; log(`Call resolved. +${pts}`, 'good'); }
-          else { lost++; score -= 60; log('Wrong response — the situation got worse. Life lost.', 'bad'); }
-        } else log('Units found nothing. Wasted trip.');
-      }
-    }
-  }
-
-  for (const u of units) {
-    if ((u.state === 'enroute' || u.state === 'returning') && u.path.length) {
-      let step = SPEED * dt;
-      while (step > 0 && u.path.length) {
-        const p = u.path[0], dx = p.x - u.x, dy = p.y - u.y, d = Math.hypot(dx, dy);
-        if (d <= step) { u.x = p.x; u.y = p.y; u.path.shift(); step -= d; }
-        else { u.x += dx / d * step; u.y += dy / d * step; step = 0; }
-      }
-    }
-    if (!u.path.length) {
-      if (u.state === 'enroute') u.state = 'onscene';
-      else if (u.state === 'returning') u.state = 'idle';
-    }
-  }
-
-  if (lost >= 5) return gameOver();
-  refreshButtons();
-  $('#score').textContent = score; $('#lost').textContent = lost;
-  $('#shift').textContent = shift; $('#clock').textContent = fmt(elapsed);
-}
-
-function draw(t) {
-  ctx.fillStyle = '#0b0e13'; ctx.fillRect(0, 0, W, H);
-  // city blocks
-  ctx.fillStyle = '#141a22';
-  for (let x = 0; x < W; x += GRID) for (let y = 0; y < H; y += GRID) ctx.fillRect(x + 6, y + 6, GRID - 12, GRID - 12);
-  // stations
-  for (const type in STATIONS) for (const s of STATIONS[type]) {
-    ctx.strokeStyle = COLORS[type]; ctx.lineWidth = 2;
-    ctx.strokeRect(s.x * GRID - 12, s.y * GRID - 12, 24, 24);
-  }
-  // calls
-  for (const c of calls) {
-    const cx = c.x * GRID, cy = c.y * GRID;
-    if (c.state === 'ringing') {
-      const pulse = 10 + Math.sin(t / 150) * 3;
-      ctx.fillStyle = c === selected ? '#fff' : '#f2c94c';
-      ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = c.wait / c.max < .33 ? '#ff5a4c' : '#f2c94c'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(cx, cy, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (c.wait / c.max)); ctx.stroke();
-      ctx.fillStyle = '#000'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('!', cx, cy + 1);
-    } else {
-      ctx.fillStyle = '#ffffff22'; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
-      if (c.state === 'working') {
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, cy, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - c.work / 3)); ctx.stroke();
-      }
-    }
-  }
-  // units
-  for (const u of units) {
-    const ux = u.x * GRID, uy = u.y * GRID;
-    const flash = u.state === 'enroute' && Math.floor(t / 200) % 2;
-    ctx.fillStyle = flash ? '#fff' : COLORS[u.type];
-    ctx.globalAlpha = u.state === 'idle' ? 1 : .9;
-    ctx.beginPath(); ctx.arc(ux, uy, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-}
-
-function frame(t) {
-  if (!running) return;
-  const dt = Math.min(.1, (t - last) / 1000); last = t;
-  update(dt); draw(t);
-  if (running) requestAnimationFrame(frame);
-}
-
-function gameOver() {
-  running = false;
-  $('#overlay').innerHTML = `<div class="card"><h1>Shift over</h1>
-    <p style="text-align:center">You lasted <b>${fmt(elapsed)}</b> and reached shift <b>${shift}</b>.<br>Final score: <b>${score}</b></p>
-    <button id="start" style="padding:12px 28px">Try again</button></div>`;
-  $('#overlay').style.display = 'grid';
-  $('#start').onclick = start;
-}
-
-function start() {
-  reset(); deselect();
-  $('#overlay').style.display = 'none';
-  running = true; last = performance.now(); requestAnimationFrame(frame);
-}
-
-// ---------- Input ----------
-cv.addEventListener('click', e => {
-  const r = cv.getBoundingClientRect();
-  const mx = (e.clientX - r.left) * W / r.width, my = (e.clientY - r.top) * H / r.height;
-  const hit = calls.find(c => c.state === 'ringing' && Math.hypot(c.x * GRID - mx, c.y * GRID - my) < 20);
-  hit ? select(hit) : deselect();
-});
-document.querySelectorAll('.units button').forEach(b => b.onclick = () => {
-  const t = b.dataset.type; picks.has(t) ? picks.delete(t) : picks.add(t); refreshButtons();
-});
-$('#send').onclick = dispatch;
-$('#prank').onclick = hangUp;
-$('#start').onclick = start;
-reset(); draw(0);
-</script>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

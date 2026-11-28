@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Private photos of real people: never commit or publish these.
+public/assets/references/characters/*
+!public/assets/references/characters/README.md
