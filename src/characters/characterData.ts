@@ -29,7 +29,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   },
   Feras: {
     id: 'Feras', role: 'في الجيش', shirt: 0x6b7a3a, pants: 0x4a5530, skin: 0xb9805a, hair: 0x1a1410,
-    height: 1.0, width: 1.05, prop: 'cap', spawn: [40, -27], reference: 'feras-reference',
+    height: 1, width: 1, prop: 'cap', spawn: [40, -27], reference: 'feras-reference',
   },
   Diablo: {
     id: 'Diablo', role: 'طالب في الجامعة', shirt: 0xc0392b, pants: 0x2c3e50, skin: 0xc99a72, hair: 0x15100c,

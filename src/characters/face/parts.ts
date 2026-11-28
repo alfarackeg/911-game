@@ -75,6 +75,8 @@ export interface MouthOpts {
   upper: string; lower: string; line: string; inside: string;
   /** How far the lower lip hangs below the line (full lips = bigger). */
   lowerDepth: number; bow: number;
+  /** Resting smirk: lifts the mouth corners (degrees). */
+  smile?: number;
 }
 
 export function paintMouth(g: Ctx, st: FaceState, o: MouthOpts) {
@@ -99,11 +101,12 @@ export function paintMouth(g: Ctx, st: FaceState, o: MouthOpts) {
     return;
   }
   const tilt = st.expr === 'annoyed' ? 1.2 : 0, w = st.expr === 'annoyed' ? o.w * 0.82 : o.w;
+  const up = st.expr === 'annoyed' ? 0 : o.smile ?? 0; // corners lift for a resting smirk
   g.fillStyle = o.upper;
-  smooth(g, [[-w, y - 0.4 + tilt], [-4, y - 2.3 - o.bow], [0, y - 1.6], [4, y - 2.3 - o.bow], [w, y - 0.4 - tilt], [4, y], [-4, y]]); g.fill();
+  smooth(g, [[-w, y - 0.4 + tilt - up], [-4, y - 2.3 - o.bow], [0, y - 1.6], [4, y - 2.3 - o.bow], [w, y - 0.4 - tilt - up], [4, y], [-4, y]]); g.fill();
   g.fillStyle = o.lower;
-  smooth(g, [[-w + 0.5, y - 0.1 + tilt], [0, y + 0.2], [w - 0.5, y - 0.1 - tilt], [w * 0.55, y + o.lowerDepth * 0.7], [0, y + o.lowerDepth], [-w * 0.55, y + o.lowerDepth * 0.7]]); g.fill();
+  smooth(g, [[-w + 0.5, y - 0.1 + tilt - up], [0, y + 0.2], [w - 0.5, y - 0.1 - tilt - up], [w * 0.55, y + o.lowerDepth * 0.7], [0, y + o.lowerDepth], [-w * 0.55, y + o.lowerDepth * 0.7]]); g.fill();
   g.fillStyle = 'rgba(255,220,210,0.35)'; ellipse(g, 1.5, y + o.lowerDepth * 0.5, 3, 0.9); g.fill();
   g.strokeStyle = o.line; g.lineWidth = 2.6; g.lineCap = 'round';
-  smooth(g, [[-w, y - 0.3 + tilt], [-3, y + 0.3], [3, y + 0.3], [w, y - 0.3 - tilt]], false); g.stroke();
+  smooth(g, [[-w - 0.5, y - 0.5 + tilt - up * 1.2], [-w + 2, y - up * 0.6], [-3, y + 0.3], [3, y + 0.3], [w - 2, y - up * 0.6], [w + 0.5, y - 0.5 - tilt - up * 1.2]], false); g.stroke();
 }
