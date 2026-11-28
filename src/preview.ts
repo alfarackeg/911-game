@@ -1,9 +1,10 @@
 import '@fontsource/cairo/arabic-800.css';
 import '@fontsource/cairo/latin-800.css';
 import * as THREE from 'three';
-import { CHARACTERS } from './characters/characterData';
+import { CHARACTERS, type CharacterId } from './characters/characterData';
 import { CharacterModel, type Expression } from './characters/CharacterModel';
 import { NasrModel } from './characters/models/NasrModel';
+import { FerasModel } from './characters/models/FerasModel';
 
 // Dev-only turnaround sheet for reviewing a character design. Not part of the game build.
 const W = 1200, H = 900, CELL = 300;
@@ -14,21 +15,26 @@ renderer.setSize(W, H);
 renderer.setScissorTest(true);
 renderer.shadowMap.enabled = true;
 
-const def = { ...CHARACTERS.Nasr, width: 1, height: 1 };
+// ?char=Feras etc. picks whose sheet to show
+const id = (new URLSearchParams(location.search).get('char') ?? 'Nasr') as CharacterId;
+const MODELS: Partial<Record<CharacterId, new (d: typeof CHARACTERS.Nasr) => CharacterModel>> = { Nasr: NasrModel, Feras: FerasModel };
+const Model = MODELS[id] ?? CharacterModel;
+const def = { ...CHARACTERS[id], width: 1, height: 1 };
+document.querySelector('h1')!.firstChild!.textContent = id + ' ';
 interface Cell { label: string; build: () => CharacterModel; rot: number; close?: boolean; expr?: Expression; hat?: boolean; walk?: boolean }
 const cells: Cell[] = [
-  { label: 'أمام · Front', build: () => new NasrModel(def), rot: 0 },
-  { label: 'ثلاثة أرباع · 3/4', build: () => new NasrModel(def), rot: 0.65 },
-  { label: 'جنب · Side', build: () => new NasrModel(def), rot: Math.PI / 2 },
-  { label: 'ضهر · Back', build: () => new NasrModel(def), rot: Math.PI },
-  { label: 'عادي (مش مبسوط) · Neutral', build: () => new NasrModel(def), rot: 0.35, close: true, expr: 'neutral' },
-  { label: 'مبسوط · Happy', build: () => new NasrModel(def), rot: 0.35, close: true, expr: 'happy' },
-  { label: 'متضايق · Annoyed', build: () => new NasrModel(def), rot: 0.35, close: true, expr: 'annoyed' },
-  { label: 'مصدوم · Shocked', build: () => new NasrModel(def), rot: 0.35, close: true, expr: 'shocked' },
-  { label: 'الخوذة في الشغل · Hard hat on', build: () => new NasrModel(def), rot: 0.5, hat: true },
-  { label: 'الخوذة · Close-up', build: () => new NasrModel(def), rot: 0.5, hat: true, close: true },
-  { label: 'ماشي · Walking', build: () => new NasrModel(def), rot: 0.8, walk: true },
-  { label: 'القديم (مؤقت) · Old placeholder', build: () => new CharacterModel(CHARACTERS.Nasr), rot: 0.5 },
+  { label: 'أمام · Front', build: () => new Model(def), rot: 0 },
+  { label: 'ثلاثة أرباع · 3/4', build: () => new Model(def), rot: 0.65 },
+  { label: 'جنب · Side', build: () => new Model(def), rot: Math.PI / 2 },
+  { label: 'ضهر · Back', build: () => new Model(def), rot: Math.PI },
+  { label: 'عادي (مش مبسوط) · Neutral', build: () => new Model(def), rot: 0.35, close: true, expr: 'neutral' },
+  { label: 'مبسوط · Happy', build: () => new Model(def), rot: 0.35, close: true, expr: 'happy' },
+  { label: 'متضايق · Annoyed', build: () => new Model(def), rot: 0.35, close: true, expr: 'annoyed' },
+  { label: 'مصدوم · Shocked', build: () => new Model(def), rot: 0.35, close: true, expr: 'shocked' },
+  { label: id === 'Nasr' ? 'الخوذة في الشغل · Hard hat on' : 'ثلاثة أرباع (ضهر) · 3/4 back', rot: id === 'Nasr' ? 0.5 : 2.4, build: () => new Model(def), hat: id === 'Nasr' },
+  { label: id === 'Nasr' ? 'الخوذة · Close-up' : 'جنب · Profile close-up', rot: id === 'Nasr' ? 0.5 : 1.3, build: () => new Model(def), hat: id === 'Nasr', close: true },
+  { label: 'ماشي · Walking', build: () => new Model(def), rot: 0.8, walk: true },
+  { label: 'القديم (مؤقت) · Old placeholder', build: () => new CharacterModel(CHARACTERS[id]), rot: 0.5 },
 ];
 
 const wrap = document.getElementById('wrap')!;
