@@ -63,11 +63,22 @@ or published.
 ## Status
 
 - [x] Stage 1: project setup
-- [x] Stage 2: playable prototype + Prologue mission ("get all six to the ahwa")
-- [x] Stage 3: Nasr's warehouse mission (enter the warehouse as Nasr after the prologue)
-- [x] Stage 4a: chibi models for all six friends, built from their reference photos (`/preview.html?char=Nasr`, `?lineup`)
-- [ ] Stage 4b: the other five friends' locations and gameplay
-- [ ] Stage 5: connected story
-- [ ] Stage 6: polish
+- [x] Stage 2: playable prototype + Prologue ("get all six to the ahwa")
+- [x] Stage 3: Nasr's warehouse mission
+- [x] Stage 4: chibi models for all six (from reference photos) + every friend's mission
+- [x] Stage 5: connected story: after the prologue each friend's place opens for them;
+      finish all six and everyone meets at the ahwa for an epilogue that reacts to your choices
+- [ ] Stage 6: polish (sound per location, more side content, mobile/touch)
+
+## The missions
+
+| Friend | Where | What you do |
+| --- | --- | --- |
+| Nasr | Warehouse | Measure, carry uprights, install beams against the clock, survive "move it one centimetre" |
+| Feras | Base (fictional) | Make the lineup, sweep the yard, text "tamam" on the keypad phone while the sergeant isn't looking |
+| Diablo | University | Find the lost lecture notes, then the exam (peek at your neighbour, don't get caught) |
+| bad | Home studio | Build the ad timeline from the brief, handle the "bigger AND smaller logo" call, survive the export |
+| 7at7ot | The streets | Kiosk run for the gang while replying to his girlfriend's messages (1/2/3) before she hangs up |
+| Ablenkeno | Cinema | Tickets, Pepsi, stay quiet through the film… and get kicked out anyway. Don't ask why. |
 
 The old 911 dispatcher prototype is kept in `legacy/911-dispatch.html`.
