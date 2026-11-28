@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CHARACTERS, type CharacterId } from './characterData';
-import { CharacterModel } from './CharacterModel';
+import type { CharacterModel } from './CharacterModel';
+import { createModel } from './models';
 import type { World } from '../world/World';
 
 const WALK = 4.2, RUN = 8, JUMP = 7.5, GRAVITY = 22, RADIUS = 0.45;
@@ -25,7 +26,7 @@ export class Character {
 
   constructor(readonly id: CharacterId, scene: THREE.Scene) {
     const def = CHARACTERS[id];
-    this.model = new CharacterModel(def);
+    this.model = createModel(id);
     this.position.set(def.spawn[0], 0, def.spawn[1]);
     this.anchor.copy(this.position);
     scene.add(this.model.group);

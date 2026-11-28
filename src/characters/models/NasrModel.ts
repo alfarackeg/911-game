@@ -11,8 +11,10 @@ import { tmesh, toonMap } from '../toon';
 const C = {
   skin: new THREE.Color(NASR_SKIN).getHex(), skinShade: 0xb07a5c, ear: 0xc4866a,
   curl: [0x221811, 0x2b1e15, 0x3a291d, 0x6e5039, 0x8c6a4e],
-  tee: 0xf6f3ec, teeShade: 0xd9d3c7, print: 0xa3302b,
-  pants: 0x3a3f46, boot: 0x7a4e28, sole: 0x2a1d14, belt: 0x5b3a1e, tape: 0xffc312, hat: 0xffc312,
+  // outfit from his outfit photo: worn leather bomber, black tee, cream wide-leg sweats, white sneakers
+  leather: 0x32261f, leatherHi: 0x4a382c, leatherDark: 0x221a15, stitch: 0x7a6650, metal: 0xb9b9b9,
+  tee: 0x1c1c20, pants: 0xeee8dc, pantsShade: 0xd6cfc0, shoe: 0xf7f7f5, shoeShade: 0xe2e2df, sole: 0xe9e6de,
+  belt: 0x5b3a1e, tape: 0xffc312, hat: 0xffc312,
 };
 
 const HEAD_R = 0.5;
@@ -35,33 +37,59 @@ const capsule = (r: number, len: number, color: number) => tmesh(new THREE.Capsu
 
 export class NasrModel extends CharacterModel {
   protected override buildBody(_def: Look) {
-    // Legs: short, rounded, work pants + chunky boots
+    // Legs: wide-leg cream sweatpants falling over white sneakers
     for (const [leg, x] of [[this.legL, 0.14], [this.legR, -0.14]] as const) {
       leg.position.set(x, 0.46, 0);
-      const pant = capsule(0.115, 0.16, C.pants); pant.position.y = -0.14; leg.add(pant);
-      const boot = capsule(0.105, 0.14, C.boot); boot.rotation.x = Math.PI / 2; boot.scale.set(1.1, 1, 0.85); boot.position.set(0, -0.36, 0.05); leg.add(boot);
-      const sole = tmesh(new THREE.BoxGeometry(0.22, 0.05, 0.36), C.sole); sole.position.set(0, -0.43, 0.05); leg.add(sole);
+      const pant = tmesh(new THREE.CylinderGeometry(0.13, 0.158, 0.4, 16), C.pants); pant.position.y = -0.2; leg.add(pant);
+      const crease = tmesh(new THREE.BoxGeometry(0.012, 0.36, 0.01), C.pantsShade); crease.position.set(0, -0.2, 0.145); crease.rotation.x = -0.06; leg.add(crease);
+      const shoe = capsule(0.1, 0.15, C.shoe); shoe.rotation.x = Math.PI / 2; shoe.scale.set(1.12, 1, 0.78); shoe.position.set(0, -0.41, 0.07); leg.add(shoe);
+      const sole = tmesh(new THREE.BoxGeometry(0.23, 0.045, 0.37), C.sole); sole.position.set(0, -0.455, 0.07); leg.add(sole);
+      const lace = tmesh(new THREE.BoxGeometry(0.1, 0.02, 0.1), C.shoeShade); lace.position.set(0, -0.35, 0.15); lace.rotation.x = 0.5; leg.add(lace);
       this.body.add(leg);
     }
-    // Torso: soft rounded tee
-    const torso = capsule(0.27, 0.2, C.tee); torso.scale.set(1.28, 1, 0.86); torso.position.y = 0.8; this.body.add(torso);
-    const hem = tmesh(new THREE.CylinderGeometry(0.335, 0.35, 0.1, 20), C.tee); hem.scale.z = 0.86 * 0.82; hem.position.y = 0.57; this.body.add(hem);
-    const collar = tmesh(new THREE.TorusGeometry(0.15, 0.028, 8, 20), C.teeShade); collar.rotation.x = Math.PI / 2; collar.position.set(0, 1.12, 0.02); this.body.add(collar);
-    const print = tmesh(new THREE.CapsuleGeometry(0.04, 0.12, 4, 8), C.print); print.rotation.z = 1.2; print.position.set(-0.1, 0.66, 0.24); print.scale.z = 0.3; this.body.add(print);
+    const hips = tmesh(new THREE.CylinderGeometry(0.31, 0.3, 0.16, 20), C.pants); hips.scale.z = 0.75; hips.position.y = 0.5; this.body.add(hips);
 
-    // Tool belt with a tape measure
-    const belt = tmesh(new THREE.CylinderGeometry(0.352, 0.352, 0.07, 22), C.belt); belt.scale.z = 0.72; belt.position.y = 0.5; this.body.add(belt);
-    const buckle = tmesh(new THREE.BoxGeometry(0.08, 0.06, 0.03), 0xc9c9c9); buckle.position.set(0, 0.5, 0.26); this.body.add(buckle);
-    const tape = tmesh(new THREE.BoxGeometry(0.13, 0.13, 0.07), C.tape); tape.position.set(-0.3, 0.42, 0.16); tape.rotation.y = -0.5; this.body.add(tape);
-    const tapeHub = tmesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10), 0x222222); tapeHub.rotation.z = Math.PI / 2; tapeHub.position.set(-0.37, 0.42, 0.2); this.body.add(tapeHub);
-    const pouch = tmesh(new THREE.BoxGeometry(0.14, 0.16, 0.1), C.belt); pouch.position.set(0.29, 0.41, 0.15); pouch.rotation.y = 0.5; this.body.add(pouch);
+    // Black tee underneath (shows through the open jacket)
+    const tee = capsule(0.25, 0.2, C.tee); tee.scale.set(1.25, 1, 0.84); tee.position.y = 0.82; this.body.add(tee);
 
-    // Arms: tee sleeve, sturdy forearm, round mitten hand
-    for (const [arm, x] of [[this.armL, 0.38], [this.armR, -0.38]] as const) {
-      arm.position.set(x, 1.02, 0);
-      const sleeve = capsule(0.105, 0.06, C.tee); sleeve.position.y = -0.06; arm.add(sleeve);
-      const fore = capsule(0.078, 0.16, C.skin); fore.position.y = -0.23; arm.add(fore);
-      const hand = tmesh(new THREE.SphereGeometry(0.095, 14, 10), C.skin); hand.position.y = -0.38; arm.add(hand);
+    // Oversized, slightly worn leather bomber, worn open
+    const jacket = capsule(0.285, 0.2, C.leather); jacket.scale.set(1.38, 1, 0.94); jacket.position.y = 0.83;
+    // open it: a slot down the front where the tee shows
+    this.body.add(jacket);
+    const gap = tmesh(new THREE.BoxGeometry(0.11, 0.5, 0.06), C.tee); gap.position.set(0, 0.85, 0.255); this.body.add(gap);
+    for (const s of [1, -1]) {
+      const zip = tmesh(new THREE.BoxGeometry(0.014, 0.48, 0.02), C.metal); zip.position.set(s * 0.06, 0.85, 0.275); this.body.add(zip);
+      // big pointed collar
+      const lapel = tmesh(new THREE.BoxGeometry(0.16, 0.2, 0.035), C.leather); lapel.position.set(s * 0.11, 1.1, 0.19); lapel.rotation.set(-0.5, s * 0.35, s * -0.5); this.body.add(lapel);
+      // snap-flap pockets low on the front
+      const pocket = tmesh(new THREE.BoxGeometry(0.17, 0.13, 0.03), C.leatherHi); pocket.position.set(s * 0.21, 0.67, 0.238); pocket.rotation.y = s * 0.55; this.body.add(pocket);
+      const flap = tmesh(new THREE.BoxGeometry(0.18, 0.05, 0.035), C.leather); flap.position.set(s * 0.21, 0.73, 0.248); flap.rotation.y = s * 0.55; this.body.add(flap);
+      const snap = tmesh(new THREE.CylinderGeometry(0.016, 0.016, 0.01, 8), C.metal); snap.rotation.x = Math.PI / 2; snap.position.set(s * 0.215, 0.725, 0.27); snap.rotation.z = s * 0.55; this.body.add(snap);
+      // shoulder yoke seam (stitching)
+      const seam = tmesh(new THREE.BoxGeometry(0.22, 0.012, 0.012), C.stitch); seam.position.set(s * 0.2, 1.0, 0.235); seam.rotation.set(0, s * 0.5, s * -0.1); this.body.add(seam);
+      // worn, lighter patches on the leather
+      const wear = tmesh(new THREE.SphereGeometry(0.06, 8, 6), C.leatherHi); wear.scale.set(1.2, 0.8, 0.25); wear.position.set(s * 0.25, 0.92, 0.215); wear.rotation.y = s * 0.7; this.body.add(wear);
+    }
+    const collarBack = tmesh(new THREE.TorusGeometry(0.16, 0.04, 6, 16, Math.PI), C.leather); collarBack.rotation.set(Math.PI / 2 + 0.3, 0, Math.PI); collarBack.position.set(0, 1.12, -0.02); this.body.add(collarBack);
+    // elastic hem band
+    const hem = tmesh(new THREE.CylinderGeometry(0.37, 0.37, 0.07, 22, 1, true), C.leatherDark); hem.scale.z = 0.74; hem.position.y = 0.6;
+    (hem.material as THREE.Material).side = THREE.DoubleSide; this.body.add(hem);
+
+    // Work gear stays: tool belt + tape measure + pouch over the sweatpants
+    const belt = tmesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 22), C.belt); belt.scale.z = 0.77; belt.position.y = 0.5; this.body.add(belt);
+    const buckle = tmesh(new THREE.BoxGeometry(0.08, 0.06, 0.03), C.metal); buckle.position.set(0, 0.5, 0.25); this.body.add(buckle);
+    const tape = tmesh(new THREE.BoxGeometry(0.13, 0.13, 0.07), C.tape); tape.position.set(-0.29, 0.43, 0.15); tape.rotation.y = -0.5; this.body.add(tape);
+    const tapeHub = tmesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10), 0x222222); tapeHub.rotation.z = Math.PI / 2; tapeHub.position.set(-0.36, 0.43, 0.19); this.body.add(tapeHub);
+    const pouch = tmesh(new THREE.BoxGeometry(0.14, 0.16, 0.1), C.belt); pouch.position.set(0.28, 0.42, 0.15); pouch.rotation.y = 0.5; this.body.add(pouch);
+    const wrench = tmesh(new THREE.BoxGeometry(0.025, 0.16, 0.012), C.metal); wrench.position.set(0.3, 0.5, 0.2); wrench.rotation.set(0, 0.5, 0.12); this.body.add(wrench);
+
+    // Arms: long puffy leather sleeves, gathered elastic cuffs, round mitten hands
+    for (const [arm, x] of [[this.armL, 0.4], [this.armR, -0.4]] as const) {
+      arm.position.set(x, 1.0, 0);
+      const sleeve = capsule(0.115, 0.22, C.leather); sleeve.position.y = -0.17; sleeve.scale.set(1, 1, 1.05); arm.add(sleeve);
+      const crinkle = tmesh(new THREE.TorusGeometry(0.105, 0.018, 5, 12), C.leatherHi); crinkle.rotation.x = Math.PI / 2; crinkle.position.y = -0.2; arm.add(crinkle);
+      const cuff = tmesh(new THREE.CylinderGeometry(0.085, 0.09, 0.06, 12), C.leatherDark); cuff.position.y = -0.33; arm.add(cuff);
+      const hand = tmesh(new THREE.SphereGeometry(0.095, 14, 10), C.skin); hand.position.y = -0.41; arm.add(hand);
       this.body.add(arm);
     }
   }

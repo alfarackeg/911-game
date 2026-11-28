@@ -25,7 +25,7 @@ export interface CharacterDef {
 export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   Nasr: {
     id: 'Nasr', role: 'بيركّب رفوف المخازن', shirt: 0xf28c28, pants: 0x34495e, skin: 0xc68a5e, hair: 0x2b1d14,
-    height: 1.05, width: 1.15, prop: 'hardhat', spawn: [-34, -30], reference: 'nasr-reference',
+    height: 1, width: 1, prop: 'hardhat', spawn: [-34, -30], reference: 'nasr-reference',
   },
   Feras: {
     id: 'Feras', role: 'في الجيش', shirt: 0x6b7a3a, pants: 0x4a5530, skin: 0xb9805a, hair: 0x1a1410,
