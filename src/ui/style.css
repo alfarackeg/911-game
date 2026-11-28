@@ -90,3 +90,10 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 .keypad .k.on { background: #ffd32a; }
 .keypad .k b { display: block; font: 800 18px system-ui; }
 .keypad .k small { font: 600 10px system-ui; color: #555; }
+.edit .brief { background: #fff3c4; border: 2px dashed var(--ink); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+.edit .bin { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.edit .clip { background: #eef3ff; border: 2px solid var(--ink); border-radius: 8px; padding: 6px; font-weight: 700; font-size: 14px; }
+.edit .timeline { display: flex; gap: 4px; background: #1d1b2f; border-radius: 8px; padding: 6px; min-height: 44px; flex-wrap: wrap; }
+.edit .tl { background: #6c5ce7; color: #fff; border-radius: 6px; padding: 6px 8px; font-size: 13px; font-weight: 700; }
+.edit .tl.empty { background: none; color: #888; }
+.edit .call { font-size: 18px; font-weight: 800; background: #d7f5ec; border-radius: 10px; padding: 10px; margin-bottom: 8px; }

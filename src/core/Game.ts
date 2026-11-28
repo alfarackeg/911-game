@@ -14,6 +14,7 @@ import { Prologue } from '../missions/Prologue';
 import { WarehouseMission } from '../missions/WarehouseMission';
 import { ferasMission } from '../missions/FerasMission';
 import { diabloMission } from '../missions/DiabloMission';
+import { badMission } from '../missions/BadMission';
 import type { MissionHost, MissionLike, Objective } from '../missions/Mission';
 import { Minigame } from '../minigames/Minigame';
 import { EPILOGUE } from '../dialogue/epilogue';
@@ -25,7 +26,7 @@ function createMissions(host: MissionHost): MissionLike[] {
   return [new WarehouseMission(host), ...MISSION_FACTORIES.map(f => f(host))];
 }
 /** Filled in as each friend's mission is added (see src/missions). */
-const MISSION_FACTORIES: ((h: MissionHost) => MissionLike)[] = [ferasMission, diabloMission];
+const MISSION_FACTORIES: ((h: MissionHost) => MissionLike)[] = [ferasMission, diabloMission, badMission];
 
 export class Game {
   private renderer: THREE.WebGLRenderer;

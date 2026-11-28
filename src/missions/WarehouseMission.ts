@@ -102,7 +102,7 @@ export class WarehouseMission implements MissionLike {
     w.solid(X0 + W / 2, Z0, 0.4, D, 7, C.wall);
     w.solid(X0 - 7.75, Z0 + D / 2, W / 2 - 1.5, 0.4, 7, C.wall);
     w.solid(X0 + 7.75, Z0 + D / 2, W / 2 - 1.5, 0.4, 7, C.wall);
-    w.decor(X0, Z0 + D / 2, 3, 0.4, 3.4, 0x4e342e);
+    w.solid(X0, Z0 + D / 2, 3, 0.4, 3.4, 0x4e342e);
     const exitSign = makeSign('خروج', 'EXIT', '#27ae60', '#fff', 1.6, 0.6);
     exitSign.rotation.y = Math.PI; exitSign.position.set(X0, 4.2, Z0 + D / 2 - 0.25); s.add(exitSign);
     const boss = makeSign('ممنوع الشاي في المخزن', 'NO TEA IN THE WAREHOUSE', '#c0392b', '#fff', 4, 1.2);

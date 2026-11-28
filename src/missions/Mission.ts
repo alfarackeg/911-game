@@ -101,7 +101,7 @@ export abstract class InteriorMission<S extends { stage: string }> implements Mi
     W.solid(x + w / 2, z, 0.4, d, h, t.wall);
     W.solid(x - (w / 4 + 0.75), z + d / 2, w / 2 - 1.5, 0.4, h, t.wall);
     W.solid(x + (w / 4 + 0.75), z + d / 2, w / 2 - 1.5, 0.4, h, t.wall);
-    W.decor(x, z + d / 2, 3, 0.4, 3.2, 0x4e342e);
+    W.solid(x, z + d / 2, 3, 0.4, 3.2, 0x4e342e); // solid so the camera can't slip out through the doorway
     const exit = makeSign('خروج', 'EXIT', '#27ae60', '#fff', 1.6, 0.6);
     exit.rotation.y = Math.PI; exit.position.set(x, 3.8, z + d / 2 - 0.25); s.add(exit);
     if (t.signAr) {
