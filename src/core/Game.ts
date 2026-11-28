@@ -20,6 +20,8 @@ import { ablenkenoMission } from '../missions/AblenkenoMission';
 import { slavioMission } from '../missions/SlavioMission';
 import { abdoMission } from '../missions/AbdoMission';
 import { abbasiMission } from '../missions/AbbasiMission';
+import { amrMission } from '../missions/AmrMission';
+import { moamenMission } from '../missions/MoamenMission';
 import type { MissionHost, MissionLike, Objective } from '../missions/Mission';
 import { Minigame } from '../minigames/Minigame';
 import { mergeWorld } from './merge';
@@ -32,7 +34,7 @@ function createMissions(host: MissionHost): MissionLike[] {
   return [new WarehouseMission(host), ...MISSION_FACTORIES.map(f => f(host))];
 }
 /** Filled in as each friend's mission is added (see src/missions). */
-const MISSION_FACTORIES: ((h: MissionHost) => MissionLike)[] = [ferasMission, diabloMission, badMission, mission7at7ot, ablenkenoMission, slavioMission, abdoMission, abbasiMission];
+const MISSION_FACTORIES: ((h: MissionHost) => MissionLike)[] = [ferasMission, diabloMission, badMission, mission7at7ot, ablenkenoMission, slavioMission, abdoMission, abbasiMission, amrMission, moamenMission];
 
 export class Game {
   private renderer: THREE.WebGLRenderer;
@@ -130,7 +132,7 @@ export class Game {
     for (const n of this.npcs) dynamic.add(n.model.group);
     const box = new THREE.Box3(), centre = new THREE.Vector3();
     for (const obj of this.scene.children) {
-      if (dynamic.has(obj) || (obj as THREE.Light).isLight || obj === this.world.sun.target) continue;
+      if (dynamic.has(obj) || obj.userData.noCull || (obj as THREE.Light).isLight || obj === this.world.sun.target) continue;
       box.setFromObject(obj);
       if (box.isEmpty()) { this.lateParts.push(obj); continue; }
       this.staticParts.push({ obj, region: this.regionOf(box.getCenter(centre).x) });
@@ -209,7 +211,7 @@ export class Game {
       const mission = () => this.missions.find(m => m.locationId === loc.id);
       const opens = () => { const m = mission(); return !!m && this.current === m.owner && this.prologue.state.stage === 'done'; };
       this.interaction.add({
-        position: () => loc.door, radius: 2.2,
+        position: () => loc.door, radius: 2.2, enabled: () => !this.missions.some(m => m.claims?.('door:' + loc.id)),
         prompt: () => opens() ? `ادخل ${loc.name}` : mission() ? `${loc.name} (مكان ${mission()!.owner})` : `${loc.name} (قريبًا)`,
         action: () => {
           if (opens()) return mission()!.enter();
@@ -320,7 +322,7 @@ export class Game {
       c.setState({ x: Math.sin(a) * 4.6, y: 0, z: 2.2 + Math.cos(a) * 4.6, heading: 0 });
       c.faceTowards(new THREE.Vector3(0, 0, 2.2));
     });
-    this.cam.setDialogueFocus(new THREE.Vector3(0, 0, 2.2));
+    this.cam.setDialogueFocus(new THREE.Vector3(0, 0, 2.2), 11, 0.5); // group scene: pull back
     this.cam.yaw = 0;
     await this.dialogue.play(FINALE);
     this.cam.setDialogueFocus(null);
@@ -354,7 +356,7 @@ export class Game {
       c.setState({ x: Math.sin(a) * 4.6, y: 0, z: 2.2 + Math.cos(a) * 4.6, heading: 0 });
       c.faceTowards(new THREE.Vector3(0, 0, 2.2));
     });
-    this.cam.setDialogueFocus(new THREE.Vector3(0, 0, 2.2));
+    this.cam.setDialogueFocus(new THREE.Vector3(0, 0, 2.2), 11, 0.5); // group scene: pull back
     this.cam.yaw = 0;
     await this.dialogue.play(EPILOGUE(this.flags));
     this.cam.setDialogueFocus(null);

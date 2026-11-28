@@ -11,11 +11,13 @@ export class ThirdPersonCamera {
   private curPitch = 0.35;
   private curDist = 7;
   private dialogueTarget: THREE.Vector3 | null = null;
+  private dialogueDist = 5;
+  private dialoguePitch = 0.18;
 
   constructor(readonly camera: THREE.PerspectiveCamera) {}
 
   /** Frame two speakers during dialogue; pass null to release. */
-  setDialogueFocus(p: THREE.Vector3 | null) { this.dialogueTarget = p; }
+  setDialogueFocus(p: THREE.Vector3 | null, dist = 5, pitch = 0.18) { this.dialogueTarget = p; this.dialogueDist = dist; this.dialoguePitch = pitch; }
 
   /** blockers: boxes the camera must not pass through (pulled in towards the player instead). */
   update(dt: number, target: THREE.Vector3, input: Input, blockers: THREE.Box3[] = []) {
@@ -27,8 +29,8 @@ export class ThirdPersonCamera {
     this.focus.lerp(want, 1 - Math.exp(-10 * dt));
     // ease into/out of the dialogue framing instead of snapping
     const k = 1 - Math.exp(-6 * dt);
-    this.curPitch += ((this.dialogueTarget ? 0.18 : this.pitch) - this.curPitch) * (this.dialogueTarget ? k : Math.max(k, 0.25));
-    this.curDist += ((this.dialogueTarget ? Math.min(this.distance, 5) : this.distance) - this.curDist) * k;
+    this.curPitch += ((this.dialogueTarget ? this.dialoguePitch : this.pitch) - this.curPitch) * (this.dialogueTarget ? k : Math.max(k, 0.25));
+    this.curDist += ((this.dialogueTarget ? Math.max(Math.min(this.distance, this.dialogueDist), this.dialogueDist === 5 ? 0 : this.dialogueDist) : this.distance) - this.curDist) * k;
     let dist = this.curDist;
     const pitch = this.curPitch;
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(this.yaw) * Math.cos(pitch));

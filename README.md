@@ -1,7 +1,8 @@
 # SIX IDIOTS: A NORMAL DAY
 
-A 3D low-poly comedy adventure about six friends: **Nasr, Feras, Diablo, Ablenkeno, 7at7ot, bad**.
-Egyptian Arabic dialogue, one shared city, switch between all six at any time.
+A 3D chibi comedy adventure about the gang: نصر، فراس، ديابلو، ابلنيكينو، حتحوت، باد، عباسي، عمرو خالد، سلافيو، عبدو، مؤمن
+(code IDs: Nasr, Feras, Diablo, Ablenkeno, 7at7ot, bad, Abbasi, AmrKhaled, Slavio, Abdo, Moamen).
+Egyptian Arabic dialogue, one shared city, switch between all eleven at any time (F, or 1-9 / 0 / -).
 
 ## Run it
 
@@ -80,5 +81,17 @@ or published.
 | bad | Home studio | Build the ad timeline from the brief, handle the "bigger AND smaller logo" call, survive the export |
 | 7at7ot | The streets | Kiosk run for the gang while replying to his girlfriend's messages (1/2/3) before she hangs up |
 | Ablenkeno | Cinema | Tickets, Pepsi, stay quiet through the film… and get kicked out anyway. Don't ask why. |
+| Slavio | Microbus from Tanta (prologue) | Greet people out of the window, dance for the patrol car, arrive at the ahwa |
+| Abdo | التجمع pharmacy | Deliveries on the electric motorbike; swap batteries before it dies (it will) |
+| Abbasi | Pitch + home | A real match (dribble, shoot, beat the keeper), then FIFA penalties vs. Mindy daydreams |
+| Amr Khaled | His room | Film a "Behind the Injury" TikTok with Nasr as the patient; he is NOT a masseur |
+| Moamen | His flat + bad's | Design a poster while Zaatar sits on the keyboard, chase Zaatar, get tutored by bad |
+
+Also in town: حلب الشهباء and طأطأ (restaurants), دخان (7at7ot's bench), عم طارق's kiosk, أبو ملك's ahwa.
+
+## Desktop app (Windows)
+
+`npm run dist:win` builds `release/Six-Idiots-Portable-<version>.exe`; GitHub Actions builds the
+installer + portable exe on every push and publishes them on the `desktop-latest` release.
 
 The old 911 dispatcher prototype is kept in `legacy/911-dispatch.html`.
