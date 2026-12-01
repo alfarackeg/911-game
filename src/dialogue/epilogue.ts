@@ -1,10 +1,10 @@
 import type { Script } from './Dialogue';
 import { NPC } from './scripts';
 
-// Stage 5: the end of the "normal day". Everyone back at the ahwa; each friend's
+// Stage 5: the end of the "normal day". Everyone meets at the ahwa at night; each friend's
 // mission outcome (saved as flags) changes what gets said.
 export const EPILOGUE = (f: Set<string>): Script => [
-  { speaker: '', text: 'آخر اليوم. الشلة كلها على نفس القهوة تاني. ١١ واحد شكلهم راجعين من حرب.', auto: 2.2 },
+  { speaker: '', text: 'بليل. الشلة كلها اتلمّت على القهوة أخيرًا. ١١ واحد شكلهم راجعين من حرب.', auto: 2.2 },
   { speaker: NPC.sayed, text: 'تشربوا إيه؟' },
   { speaker: 'Nasr', text: 'أي حاجة يا أبو ملك. بس مش عايز أسمع كلمة "سنتي" تاني النهارده.', expression: 'annoyed' },
   ...(f.has('wh_faked') ? [{ speaker: 'Nasr', text: 'المدير قعد يشكر في فرق ماحصلش أصلًا. أنا عبقري.', expression: 'happy' as const }] : []),

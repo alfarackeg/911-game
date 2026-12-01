@@ -67,8 +67,9 @@ or published.
 - [x] Stage 2: playable prototype + Prologue ("get all six to the ahwa")
 - [x] Stage 3: Nasr's warehouse mission
 - [x] Stage 4: chibi models for all six (from reference photos) + every friend's mission
-- [x] Stage 5: connected story: after the prologue each friend's place opens for them;
-      finish all six and everyone meets at the ahwa for an epilogue that reacts to your choices
+- [x] Stage 5: connected story: a short group chat opens the day ("we meet at the ahwa tonight"),
+      then each friend does their mission and walks to the ahwa; the day turns to evening as missions
+      finish, and when all 11 are there it's night and the epilogue reacts to your choices
 - [ ] Stage 6: polish (sound per location, more side content, mobile/touch)
 
 ## The missions
@@ -81,7 +82,7 @@ or published.
 | bad | Home studio | Build the ad timeline from the brief, handle the "bigger AND smaller logo" call, survive the export |
 | 7at7ot | The streets | Kiosk run for the gang while replying to his girlfriend's messages (1/2/3) before she hangs up |
 | Ablenkeno | Cinema | Tickets, Pepsi, stay quiet through the film… and get kicked out anyway. Don't ask why. |
-| Slavio | Microbus from Tanta (prologue) | Greet people out of the window, dance for the patrol car, arrive at the ahwa |
+| Slavio | Microbus from Tanta (starts right after the opening chat) | Greet people out of the window, dance for the patrol car, arrive at the ahwa |
 | Abdo | التجمع pharmacy | Deliveries on the electric motorbike; swap batteries before it dies (it will) |
 | Abbasi | Pitch + home | A real match (dribble, shoot, beat the keeper), then FIFA penalties vs. Mindy daydreams |
 | Amr Khaled | His room | Film a "Behind the Injury" TikTok with Nasr as the patient; he is NOT a masseur |

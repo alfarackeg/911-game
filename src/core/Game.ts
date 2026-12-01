@@ -7,7 +7,7 @@ import { Input } from '../input/Input';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import { Audio } from '../audio/Audio';
 import { Dialogue, type Line, type Script } from '../dialogue/Dialogue';
-import { FINALE, INTRO, NPC as NPC_NAMES, PASSERBY_BARKS, aleppoTalk, doorTalk, dukhanTalk, friendTalk, kioskTalk, tataTalk, waiterTalk } from '../dialogue/scripts';
+import { INTRO, NPC as NPC_NAMES, PASSERBY_BARKS, aleppoTalk, doorTalk, dukhanTalk, friendTalk, kioskTalk, tataTalk, waiterTalk } from '../dialogue/scripts';
 import { Interaction } from '../interaction/Interaction';
 import { NPC, NPC_DEFS } from '../npc/NPC';
 import { Prologue } from '../missions/Prologue';
@@ -282,7 +282,8 @@ export class Game {
     const data = Save.load();
     if (!data) return this.newGame();
     this.flags = new Set(data.flags); this.talks = data.talks ?? {};
-    this.prologue.state = data.prologue;
+    // older saves opened the day with a gathering; that part is gone now
+    this.prologue.state = { stage: data.prologue?.stage === 'intro' ? 'intro' : 'done' };
     for (const id of CHARACTER_IDS) {
       const s = data.characters[id];
       if (s) { this.chars.get(id)!.setState(s); this.status[id] = s.status; }
@@ -299,7 +300,6 @@ export class Game {
     this.switchTo(id, true);
     this.resume();
     if (this.prologue.state.stage === 'intro') this.runIntro();
-    if (this.prologue.state.stage === 'finale') this.runFinale();
   }
 
   private resume() {
@@ -309,42 +309,29 @@ export class Game {
 
   private async runIntro() {
     await this.dialogue.play(INTRO);
-    this.prologue.state.stage = 'gather';
-    this.saveGame();
-  }
-
-  private async runFinale() {
-    this.prologue.state.stage = 'finale';
-    // Seat everyone in a circle at the ahwa for the scene
-    CHARACTER_IDS.forEach((id, i) => {
-      const a = ((i + 0.5) / CHARACTER_IDS.length) * Math.PI * 2; // leave a gap for the camera
-      const c = this.chars.get(id)!;
-      c.setState({ x: Math.sin(a) * 4.6, y: 0, z: 2.2 + Math.cos(a) * 4.6, heading: 0 });
-      c.faceTowards(new THREE.Vector3(0, 0, 2.2));
-    });
-    this.cam.setDialogueFocus(new THREE.Vector3(0, 0, 2.2), 11, 0.5); // group scene: pull back
-    this.cam.yaw = 0;
-    await this.dialogue.play(FINALE);
-    this.cam.setDialogueFocus(null);
     this.prologue.state.stage = 'done';
-    this.audio.play('success');
-    this.ui.toast('خلصت البرولوج! 🎉', 3);
     this.saveGame();
   }
 
-  /** After the prologue: the current friend's mission, or the overview of everyone's day. */
-  private dayObjective(allDone: boolean): Objective {
+  /** Friends who finished their mission and made it to the ahwa (sticky, saved as flags). */
+  private arrived(id: CharacterId) { return this.flags.has('ahwa:' + id); }
+  private missionDone(id: CharacterId) { return this.missions.find(m => m.owner === id)?.done() ?? true; }
+
+  /** The current friend's mission, then "go to the ahwa", plus the overview of everyone's day. */
+  private dayObjective(): Objective {
+    if (this.flags.has('epilogue')) return { title: 'يوم عادي جدًا… خلص 🎉', items: [{ label: 'لف في المدينة براحتك', done: true }] };
     const mine = this.missions.find(m => m.owner === this.current);
     if (mine && mine.started() && !mine.done()) { const o = mine.objective(); if (o) return o; }
-    if (allDone && !this.flags.has('epilogue')) return {
-      title: `آخر اليوم: اتجمعوا على القهوة (${this.prologue.present.size}/${CHARACTER_IDS.length})`,
-      items: CHARACTER_IDS.map(id => ({ label: id, done: this.prologue.present.has(id) })),
+    const n = CHARACTER_IDS.filter(id => this.arrived(id)).length;
+    if (this.missionDone(this.current) && !this.arrived(this.current)) return {
+      title: '☕ روح القهوة', items: [{ label: `خلصت مشوارك. اتمشى للقهوة واستنى الشلة (${n}/${CHARACTER_IDS.length} وصلوا)`, done: false }],
     };
-    if (this.flags.has('epilogue')) return { title: 'يوم عادي جدًا… خلص 🎉', items: [{ label: 'لف في المدينة براحتك', done: true }] };
-    const n = this.missions.filter(m => m.done()).length;
     return {
-      title: `يوم الشلة (${n}/${this.missions.length}) · F للتبديل`,
-      items: this.missions.map(m => ({ label: `${m.owner}: ${m.title}`, done: m.done() })),
+      title: `يوم الشلة: على القهوة ${n}/${CHARACTER_IDS.length} · F للتبديل`,
+      items: this.missions.map(m => ({
+        label: `${m.owner}: ${m.done() ? (this.arrived(m.owner) ? 'على القهوة ☕' : 'خلص، في الطريق للقهوة') : m.title}`,
+        done: this.arrived(m.owner),
+      })),
     };
   }
 
@@ -409,7 +396,7 @@ export class Game {
     for (const id of CHARACTER_IDS) characters[id] = { ...this.chars.get(id)!.getState(), status: this.status[id] };
     Save.write({
       version: 1, savedAt: Date.now(), current: this.current, characters,
-      prologue: { ...this.prologue.state, stage: this.prologue.state.stage === 'finale' ? 'gather' : this.prologue.state.stage },
+      prologue: { ...this.prologue.state },
       flags: [...this.flags], talks: this.talks,
       missions: Object.fromEntries(this.missions.map(m => [m.id, m.state])),
     });
@@ -519,25 +506,38 @@ export class Game {
     if (near && this.input.wasPressed('KeyE')) near.action();
 
     // Mission
-    if (this.prologue.update(this.chars, this.world) && !talking) this.runFinale();
+    this.prologue.update(this.chars, this.world);
     for (const m of this.missions) m.update(dt);
-    const prologueDone = this.prologue.state.stage === 'done';
-    const allDone = prologueDone && this.missions.every(m => m.done());
-    if (allDone && !this.flags.has('epilogue') && this.prologue.present.size === CHARACTER_IDS.length && !talking) this.runEpilogue();
-    const active = this.missions.find(m => m.owner === this.current && m.started() && !m.done());
-    this.ui.setObjective(talking ? null : prologueDone ? this.dayObjective(allDone) : (active?.objective() ?? this.prologue.objective()));
-    const gathering = this.prologue.state.stage === 'gather' || (allDone && !this.flags.has('epilogue'));
+    const dayOn = this.prologue.state.stage === 'done';
+    const ended = this.flags.has('epilogue');
+    // a friend who's done with their mission and reaches the ahwa stays there for the night
+    if (dayOn && !ended) for (const id of this.prologue.present) {
+      if (this.arrived(id) || !this.missionDone(id) || talking) continue;
+      this.flags.add('ahwa:' + id);
+      const n = CHARACTER_IDS.filter(x => this.arrived(x)).length;
+      this.audio.play('success');
+      this.ui.toast(n === CHARACTER_IDS.length ? 'الشلة كلها على القهوة! 🌙' : `${id} وصل القهوة ☕ (${n}/${CHARACTER_IDS.length})`, 2.4);
+      if (id !== this.current) this.chars.get(id)!.anchor.copy(this.chars.get(id)!.position);
+      this.saveGame();
+    }
+    const allHere = CHARACTER_IDS.every(id => this.arrived(id));
+    if (dayOn && allHere && !ended && !talking) this.runEpilogue();
+    // the day gets later with every finished mission; the night out is at 1
+    const doneCount = this.missions.filter(m => m.done()).length;
+    this.world.setTimeOfDay(ended || allHere ? 1 : 0.85 * doneCount / this.missions.length);
+    this.ui.setObjective(talking || !dayOn ? null : this.dayObjective());
     const t = performance.now() / 1000;
     const mine = this.missions.find(m => m.owner === this.current);
-    const guide = prologueDone && !allDone && mine ? mine.target() : null;
-    this.plazaMarker.visible = gathering || !!guide;
+    const goAhwa = dayOn && !ended && this.missionDone(this.current) && !this.arrived(this.current);
+    const guide = dayOn && !ended && !goAhwa && mine ? mine.target() : null;
+    this.plazaMarker.visible = goAhwa || !!guide;
     this.plazaMarker.rotation.y = t * 2;
     if (guide) this.plazaMarker.position.set(guide.x, 3.4 + Math.sin(t * 3) * 0.2, guide.z);
     else this.plazaMarker.position.set(0, 7 + Math.sin(t * 3) * 0.3, 0);
     this.plazaMarker.scale.setScalar(guide ? 0.45 : 1);
     for (const [id, m] of this.markers) {
       const c = this.chars.get(id)!;
-      m.visible = gathering && id !== this.current && !this.prologue.present.has(id) && !this.dialogue.active;
+      m.visible = dayOn && !ended && id !== this.current && this.missionDone(id) && !this.arrived(id) && !this.dialogue.active;
       m.position.set(c.position.x, c.position.y + 3 + Math.sin(t * 4) * 0.15, c.position.z);
     }
 

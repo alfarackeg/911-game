@@ -5,8 +5,8 @@ import { NPC } from '../npc/NPC';
 import { makeSign } from '../world/World';
 import type { MissionHost, MissionLike, Objective } from './Mission';
 
-// Slavio's mission: the microbus from Tanta to the ahwa. It runs during the
-// prologue (that's how he gets to the gathering). Lean out of the window to
+// Slavio's mission: the microbus from Tanta to the ahwa (that's how he gets
+// to town for the night out). Lean out of the window to
 // greet people on the pavement (E), then dance in front of the police car at
 // the checkpoint (arrow-key rhythm game). Fictional and friendly.
 

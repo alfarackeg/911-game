@@ -12,10 +12,10 @@ export const INTRO: Script = [
   { speaker: '', text: 'يوم عادي جدًا… في حياة ستة أغبيا.', auto: 1.6 },
   { speaker: '', text: '(هما ١١ في الحقيقة. بس محدش فيهم بيعرف يعد.)', auto: 1.8 },
   { speaker: '', text: 'رسالة جديدة على جروب "الشلة":', sfx: 'ring', auto: 1.2 },
-  { speaker: 'Nasr', text: 'يا جماعة، النهارده على القهوة. محدش يتأخر ولا يعمل فيها مشغول.' },
-  { speaker: 'bad', text: 'مش هقدر، عندي تسليم. ومؤمن جاي يذاكر عندي.' },
+  { speaker: 'Nasr', text: 'يا جماعة، بليل على القهوة. كل واحد يخلّص اللي وراه ويجي. محدش يعمل فيها مشغول.' },
+  { speaker: 'bad', text: 'عندي تسليم، ومؤمن جاي يذاكر عندي. بليل ممكن… لو الرندر خلص.' },
   { speaker: 'Moamen', text: 'جاي، بس زعتر عض الشاحن ومش لاقي الجزمة التانية.' },
-  { speaker: 'Diablo', text: 'وأنا عندي امتحان بكرة… يعني جاي طبعًا، هذاكر إيه يعني.' },
+  { speaker: 'Diablo', text: 'وأنا عندي امتحان النهارده… وبليل جاي طبعًا، هذاكر إيه يعني.' },
   { speaker: 'Feras', text: 'تـ… تم… تمام. (الكلمة دي خدت مني تلات دقايق على الزراير)' },
   { speaker: '7at7ot', text: 'ثانية بس، بكلمها وجاي. أنا قاعد على دكة دخان.' },
   { speaker: 'Nasr', text: 'إنت بتقول "ثانية بس" من سنة ٢٠١٩.' },
@@ -27,11 +27,12 @@ export const INTRO: Script = [
   { speaker: 'Feras', text: 'هي هتفصل يا عابادو. هي دايمًا بتفصل.' },
   { speaker: 'Slavio', text: 'أنا راكب الميكروباص من طنطا!!! كله يجهز!!!', expression: 'happy' },
   { speaker: 'Diablo', text: 'يا ساتر… سلافيو جاي.', expression: 'shocked' },
-  { speaker: 'Ablenkeno', text: 'أنا رايح السينما الأول، وهعدّي على الكشك آخد بيبسي، وراجع على طول.', expression: 'happy' },
+  { speaker: 'Ablenkeno', text: 'أنا رايح السينما الأول، وهعدّي على الكشك آخد بيبسي، وبليل عندكم.', expression: 'happy' },
   { speaker: 'bad', text: 'السينما؟ تاني؟ بعد اللي حصل؟' },
   { speaker: 'Ablenkeno', text: '…ماتفتحش الموضوع ده.', expression: 'annoyed' },
   { speaker: '', text: 'محدش فيهم كان يعرف إن اليوم ده هيبقى أطول يوم في حياتهم.' },
-  { speaker: '', text: 'المهمة: لمّ الشلة كلها على "قهوة الشلة". اضغط F عشان تبدّل بين الشخصيات. (سلافيو لسه في طنطا: بدّل عليه عشان يركب الميكروباص)' },
+  { speaker: '', text: 'كل واحد يخلّص مشواره، وبعدها يروح "قهوة الشلة". لما الـ ١١ يتلمّوا… الليلة تبدأ.' },
+  { speaker: '', text: 'اضغط F عشان تبدّل بين الشخصيات. (سلافيو لسه في طنطا: بدّل عليه عشان يركب الميكروباص)' },
 ];
 
 /** Talking to a friend. `me` is whoever the player controls right now. */
@@ -185,32 +186,6 @@ export const PASSERBY_BARKS = [
   'حد شاف قطة بيضا؟ بترد على اسم "بسبس".',
   'الجو حر… والله الجو حر.',
   'حد شاف واحد طويل كده ماسك بيبسي؟ أصل الكشك خلص من ساعة ما عدّى.',
-];
-
-export const FINALE: Script = [
-  { speaker: '', text: 'أخيرًا… الشلة كلها على قهوة واحدة. ١١ واحد. حدث تاريخي.', sfx: 'success' },
-  { speaker: NPC.sayed, text: '١١ واحد على ٣ ترابيزات؟ ومين فيكم هيطلب؟' },
-  { speaker: 'Nasr', text: 'مش مصدّق إننا اتجمعنا.', expression: 'happy' },
-  { speaker: 'Slavio', text: 'أنا سلّمت على ٤٠ واحد في الطريق!', expression: 'happy' },
-  { speaker: 'bad', text: 'أنا نازل عشر دقايق بس. الرندر فاضل له ساعتين. ومؤمن لسه ما فهمش الـ for loop.' },
-  { speaker: 'Moamen', text: 'فهمتها… بس زعتر قعد على الكيبورد ومسحها.' },
-  { speaker: 'Diablo', text: 'حد فيكم فاكر أي حاجة من أي مادة؟ أي مادة؟' },
-  { speaker: 'Feras', text: 'أنا فاكر إن الإجازة بتخلص قبل ما تبدأ.' },
-  { speaker: 'Abdo', text: 'أنا لازم أمشي بدري. البطارية هتفصل.' },
-  { speaker: 'Abbasi', text: 'وأنا عندي ماتش… وبعده ماتش فيفا… وبعده ميندي.', expression: 'happy' },
-  { speaker: 'AmrKhaled', text: 'وأنا عايز حد يقعد معايا أصوّر عليه الحلقة. أي متطوع؟' },
-  { speaker: 'Nasr', text: 'مساج ببلاش؟ أنا.' },
-  { speaker: 'AmrKhaled', text: 'علاج. طبيعي.', expression: 'annoyed' },
-  { speaker: '7at7ot', text: '(في التليفون) لا يا حبيبتي مش قاعد مع حد… (يبص للشلة) …محدش مهم.' },
-  { speaker: 'Nasr', text: 'محدش مهم؟! ١١ واحد ومحدش مهم؟!', expression: 'shocked' },
-  { speaker: 'Ablenkeno', text: 'طب أنا لازم أمشي، عندي فيلم كمان شوية… والبيبسي خلص.' },
-  { speaker: 'Feras', text: 'هتكمّله للآخر المرة دي؟' },
-  { speaker: 'Ablenkeno', text: '…ماتفتحش الموضوع ده.', expression: 'annoyed' },
-  { speaker: '', text: '(موبايل Nasr بيرن)', sfx: 'ring', auto: 1.4 },
-  { speaker: NPC.manager, text: 'يا Nasr! العميل عايز الرفوف تتركّب النهارده. قبل العصر!' },
-  { speaker: 'Nasr', text: 'النهارده؟! ده أنا لسه طالب الشاي!', expression: 'shocked' },
-  { speaker: '', text: 'وهنا… كل واحد اتشد ليومه. واليوم العادي بدأ يبقى مش عادي خالص.' },
-  { speaker: '', text: 'دلوقتي: كل واحد عنده مهمته. بدّل بينهم بـ F، وآخر اليوم اتجمعوا تاني على القهوة.' },
 ];
 
 /** Chats with the five newer friends. */

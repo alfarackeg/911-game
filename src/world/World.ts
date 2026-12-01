@@ -68,6 +68,8 @@ export class World {
   readonly plaza = new THREE.Vector3(0, 0, 0);
   readonly plazaRadius = 9;
   readonly sun: THREE.DirectionalLight;
+  private hemi: THREE.HemisphereLight;
+  private dayT = -1;
   readonly bounds = 62;      // north/south edge
   readonly boundsX = 110;    // east/west edge (west: the pitch, east: التجمع and the road to Tanta)
   /** Battery-swap stations for Abdo's electric motorbike. */
@@ -78,7 +80,8 @@ export class World {
   constructor(private scene: THREE.Scene) {
     scene.background = new THREE.Color(0x9fd3f0);
     scene.fog = new THREE.Fog(0xcfe6f0, 60, 140);
-    scene.add(new THREE.HemisphereLight(0xfff4e0, 0xa08a6a, 1.6));
+    this.hemi = new THREE.HemisphereLight(0xfff4e0, 0xa08a6a, 1.6);
+    scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.2);
     this.sun.position.set(30, 50, 20);
     this.sun.castShadow = true;
@@ -89,6 +92,33 @@ export class World {
     this.build();
     for (const c of this.colliders) if (c.top < 90 && c.top > 1.5) this.cameraBlockers.push(new THREE.Box3(new THREE.Vector3(c.minX, 0, c.minZ), new THREE.Vector3(c.maxX, c.top, c.maxZ)));
     this.cameraBlockers.push(new THREE.Box3(new THREE.Vector3(-5.5, 3.15, -3.5), new THREE.Vector3(5.5, 3.45, 3.5))); // ahwa awning
+  }
+
+  /**
+   * Time of day, 0 = morning, ~0.6 = sunset, 1 = night. The day gets later as the
+   * friends finish their missions; the night out at the ahwa happens at 1.
+   */
+  setTimeOfDay(t: number) {
+    t = THREE.MathUtils.clamp(t, 0, 1);
+    if (Math.abs(t - this.dayT) < 0.001) return;
+    this.dayT = t;
+    //            sky       fog       hemi sky  hemi gnd  hemi  sun col   sun
+    const keys = [
+      [0.0, 0x9fd3f0, 0xcfe6f0, 0xfff4e0, 0xa08a6a, 1.6, 0xffffff, 2.2],
+      [0.6, 0xf3a76b, 0xf0c39a, 0xffd9b0, 0x8a6a5a, 1.4, 0xffb070, 1.8],
+      [1.0, 0x16203d, 0x1e2a4a, 0x8fa6e0, 0x3a3550, 1.15, 0xaac4ff, 0.75],
+    ] as const;
+    let i = 0;
+    while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+    const a = keys[i], b = keys[i + 1], k = (t - a[0]) / (b[0] - a[0]);
+    const col = (x: number, y: number) => new THREE.Color(x).lerp(new THREE.Color(y), k);
+    (this.scene.background as THREE.Color).copy(col(a[1], b[1]));
+    (this.scene.fog as THREE.Fog).color.copy(col(a[2], b[2]));
+    this.hemi.color.copy(col(a[3], b[3]));
+    this.hemi.groundColor.copy(col(a[4], b[4]));
+    this.hemi.intensity = THREE.MathUtils.lerp(a[5], b[5], k);
+    this.sun.color.copy(col(a[6], b[6]));
+    this.sun.intensity = THREE.MathUtils.lerp(a[7], b[7], k);
   }
 
   /** Keep the shadow frustum centred on the player so a small shadow map stays sharp. */

@@ -26,9 +26,9 @@ export interface MissionHost {
   busy(): boolean;
   hasFlag(f: string): boolean;
   addFlag(f: string): void;
-  /** The day's missions are open (prologue finished). */
+  /** The day's missions are open (opening chat finished). */
   dayStarted(): boolean;
-  /** The opening chat is over (the prologue gathering has begun). */
+  /** The opening chat is over. */
   introDone(): boolean;
 }
 

@@ -39,7 +39,7 @@ export function slArrive(greeted: number, total: number): Script {
     { speaker: DRIVER, text: 'القاهرة. انزل. انزل الله يرضى عليك.' },
     { speaker: 'Slavio', text: `وصلت!!! سلّمت على ${greeted} من ${total} في السكة!`, expression: 'happy' },
     { speaker: DRIVER, text: 'وأنا هقعد أسبوع أعتذر للناس.' },
-    { speaker: '', text: 'روح على القهوة، الشلة مستنياك.' },
+    { speaker: '', text: 'روح على القهوة واستنى الشلة بليل.' },
   ];
 }
 
